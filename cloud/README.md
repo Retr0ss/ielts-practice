@@ -2,14 +2,14 @@
 
 基础提交：`3510cc61e2a55017bcdab2b42f11bdd6ba1108d4`（main）。
 
-本目录增加 Cloudflare Workers + D1 部署路径。沿用原有阅读网页和 AppData，笔记与练习不依赖 Mac mini、墨墨 API 或模型 API；自动解析可选接入 DeepSeek、OpenAI。Cloudflare 免费额度内不产生服务器费用；模型 API 单独计量，不包含在 ChatGPT Plus 中。符合条件的 Pro 用户可在官方平台激活 API 额度权益，见下文。请保持免费计划并检查平台用量。
+本目录增加 Cloudflare Workers + D1 部署路径。沿用原有阅读网页和 AppData，笔记与练习不依赖 Mac mini、墨墨 API 或模型 API；自动解析可选接入 Gemini、DeepSeek 或 OpenAI。Cloudflare 免费额度内不产生服务器费用；模型 API 单独计量，不包含在 ChatGPT Plus 中。符合条件的 Pro 用户可在官方平台激活 API 额度权益，见下文。请保持免费计划并检查平台用量。
 
 ## 已实现的使用路径
 
 - `/learn/login.html`：单用户私人访问码登录；没有公开注册。
 - `/learn/index.html`：词汇/语法笔记、今日收集、待复习、已掌握、搜索。
 - 保存原句、来源和解析。复用本地词典；也可复制提示词到 ChatGPT 后手工粘贴结果。
-- 可选 DeepSeek / OpenAI 自动解析：中文词义、句子成分、语法结构、搭配和两个原创 IELTS 场景例句。先预览，明确追加或替换解析框，编辑后保存。
+- 可选 Gemini / DeepSeek / OpenAI 自动解析，提供中文词义、句子成分、语法结构、搭配和两个原创 IELTS 场景例句。先预览，明确追加或替换解析框，编辑后保存。
 - 原句与解析例句支持系统英语朗读、停止播放及点词查义；复用本地词典，不消耗模型解析次数。已保存笔记提供“听读与点词”入口。
 - 阅读网页顶部增加笔记入口和同步状态。
 - 已提交练习（含记录中的答案和注释）、独立学习笔记跨设备同步。
@@ -97,7 +97,18 @@ npm run deploy
 
 平台 Token 仅配置必要 Worker/D1 权限并放入加密 Secrets。当前未添加 GitHub Actions 自动部署 workflow；用户已在 Cloudflare 连接 Workers Builds，生产分支为 `feature/private-learning-mvp`。
 
-## DeepSeek 自动解析
+## 自动解析
+
+### 启用 Gemini 逐句精读
+
+1. 在 [Google AI Studio](https://aistudio.google.com/apikey) 确认项目及 API 计费状态，创建该项目的密钥。会员权益、免费层、可用模型和抵扣金以所选项目实际显示为准。站内次数限制无法保证费用都能抵扣。
+2. 在现有 Cloudflare Worker 的 Settings → Runtime variables and secrets → Production 中新增 **Secret** `GEMINI_API_KEY`，填写原始密钥并保存部署。无需重建 D1 或更改 `OWNER_ACCESS_HASH`。不要把密钥写进构建变量、仓库、网页、笔记或聊天。
+3. 刷新 `/learn/index.html`，选择 Gemini，点“检查连接”。该操作仅读取模型信息，无法验证可用余额。确认计费后粘贴英文，点“自动解析”。建议先用一两句短文试读。
+4. 预览中逐句显示原文、译文和按原顺序排列的词义。点击原文中的词或对照卡，查看本句义、原形、词性、搭配或辨析及本地词典。追加或替换到解析框，再保存笔记。下次展开笔记就能复习，无需再次生成。
+
+Worker 只向 Google 官方 [Interactions API](https://ai.google.dev/gemini-api/docs/interactions) 发送当前材料、类型和从材料中提取的英文词序列，使用 `store:false`。这不会排除服务提供商为安全审查而进行的数据处理。响应须通过结构和逐词顺序校验。遇到截断或缺词，请拆短后再提交。原文和逐词解析会保存在解析结果缓存中，保存笔记后也会随笔记同步、导出。
+
+### 启用 DeepSeek
 
 在已有私人站点上启用时，无需更改登录码或重新创建数据库。部署命令会应用 `0002_analysis.sql`，增加独立的解析请求表，不修改已有笔记和练习记录。
 
@@ -108,9 +119,9 @@ npm run deploy
 
 默认使用官方 `https://api.deepseek.com/chat/completions`，模型 `deepseek-flash`，关闭思考模式，使用 JSON 输出并在服务器验证结构。参见 [官方调用示例](https://api-docs.deepseek.com/api_samples/chat_curl/)、[Chat API](https://api-docs.deepseek.com/api/create-chat-completion/) 和 [JSON 模式](https://api-docs.deepseek.com/guides/json_mode/)。模型可用性与价格以官方账号为准；当前测试没有使用真实密钥或产生付费调用。
 
-只有已登录的私人会话能调用解析；快捷指令收集凭证不能调用付费接口。密钥只在 Worker 读取，不进入浏览器、备份或 API 响应。模型仅收到当前输入与类型，不会自动上传整本笔记、练习记录或来源字段。请只发送有权使用的内容。
+只有已登录的私人会话能调用解析；快捷指令收集凭证不能调用付费接口。密钥只在 Worker 读取，不进入浏览器、备份或 API 响应。模型仅收到当前输入、从中提取的单词与类型，不会自动上传整本笔记、练习记录或来源字段。请只发送有权使用的内容。
 
-未设置变量时，全站每天最多 **20 次**新解析；本 Fork 的生产配置 `cloud/wrangler.jsonc` 已按用户设置为 **100 次/日**。修改控制台的普通运行时变量后，也需同步该文件的 `vars`，避免下次 GitHub 构建覆盖。UTC 零点恢复；失败尝试也计入。最多输入 4000 字符，输出最多 2500 token，40 秒超时。没有自动重试模型请求：网络超时后重试会优先查询同一请求；同一内容、类型、模型与提示词版本复用最近 7 天结果，并发请求共用结果。缓存命中不额外调用模型；7 天清理在新解析请求时执行，并非定时删除保证。缓存保存校验后的解析内容、输入摘要和状态，不单独保存原始输入。
+未设置变量时，全站每天最多 **20 次**新解析；本 Fork 的生产配置 `cloud/wrangler.jsonc` 已按用户设置为 **100 次/日**。修改控制台的普通运行时变量后，也需同步该文件的 `vars`，避免下次 GitHub 构建覆盖。UTC 零点恢复；失败尝试也计入。最多输入 4000 字符，Gemini 按词数分配输出，最多 16000 token，90 秒超时。其他服务最多 2500 token，40 秒超时。没有自动重试模型请求：网络超时后重试会优先查询同一请求；同一内容、类型、模型与提示词版本复用最近 7 天结果，并发请求共用结果。缓存命中不额外调用模型；7 天清理在新解析请求时执行，并非定时删除保证。缓存保存校验后的解析内容（Gemini 逐句精读包含原文）、输入摘要和状态。
 
 限额按 D1 原子预留跨设备生效；它限制请求数，不是金额上限。可在同一 **Runtime** 区域设置以下可选变量（普通文本即可）：
 
@@ -119,8 +130,9 @@ npm run deploy
 | `AI_DAILY_LIMIT` | `20` | 每天新请求上限，整数 0–100；`0` 关闭解析 |
 | `AI_MODEL` | `deepseek-flash` | DeepSeek 或其兼容服务的模型 ID |
 | `AI_BASE_URL` | `https://api.deepseek.com` | 仅 DeepSeek 路径使用的兼容 Chat Completions HTTPS 基础地址；不要填完整 `/chat/completions` 路径 |
-| `AI_JSON_MODE` | 开启 | 仅 DeepSeek 兼容服务不支持 JSON 模式时设 `off`，不影响 OpenAI |
-| `AI_PROVIDER` | 自动选择 | `deepseek` 或 `openai`，指定网页默认选项；未设置时有 DeepSeek 密钥优先 DeepSeek，否则有 OpenAI 密钥选择 OpenAI |
+| `AI_JSON_MODE` | 开启 | 仅 DeepSeek 兼容服务不支持 JSON 模式时设 `off`，不影响其他服务 |
+| `AI_PROVIDER` | 自动选择 | `gemini`、`deepseek` 或 `openai`，指定网页默认选项。未设置时按此顺序选用有密钥的服务 |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | 使用支持 Interactions、结构化输出和 low 思考级别的 Gemini 模型 ID |
 | `OPENAI_MODEL` | `gpt-5.4-mini` | 支持 Responses 和严格结构化输出的 OpenAI 模型 ID |
 
 未配置密钥或模型失败时，保留原文及已有解析，手动笔记与同步继续可用。模型结果按纯文本展示，不能执行返回的 HTML。模型可能误解语法或词义，请核对后保存。自动解析目前只在网页主动触发；iOS 快捷指令仍只收集原文。
@@ -137,11 +149,11 @@ OpenAI 使用固定官方地址 `https://api.openai.com/v1/responses`，默认 `
 
 **ChatGPT Pro 与 API 仍是独立系统。** 根据 [官方 API 额度权益说明](https://help.openai.com/en/articles/20001626-api-credits-benefit-for-eligible-chatgpt-subscriptions)，符合条件的 Pro 用户可以领取 API credits；需要满足资格、关联 API 组织并主动激活，订阅本身不证明额度已到账。以后开通 Pro 时，在官方 Billing 检查资格和实际余额，再配置此接口。权益、有效期与可用模型以官方账号显示为准，网站不能直接消耗 ChatGPT 网页消息额度。
 
-两个服务**共用** `AI_DAILY_LIMIT` 指定的新请求上限（本 Fork 生产环境为 100 次/日），缓存按服务地址和模型区分。切换服务会撤销旧预览，迟到结果不会填入新选择；任何一方失败都不会自动切换另一方或产生第二次调用。尚未配置的选项仍可看到，但自动解析按钮不可用；已有笔记与手动功能继续可用。
+三个服务**共用** `AI_DAILY_LIMIT` 指定的新请求上限（本 Fork 生产环境为 100 次/日），缓存按服务地址和模型区分。切换服务会撤销旧预览，迟到结果不会填入新选择；任一服务失败都不会自动切换服务或产生第二次调用。尚未配置的选项仍可看到，但自动解析按钮不可用；已有笔记与手动功能继续可用。
 
 ### 自动解析失败时检查连接
 
-选择服务后点“检查连接”，无需填写原句。Worker 用同一运行时密钥发起只读的 `GET /models`，确认授权与所选模型是否在列表中；DeepSeek 官方地址还会读取 `GET /user/balance` 的 `is_available`。不发送原句、不调用生成接口、不预留每日解析次数；不会返回密钥、余额金额或完整服务商错误正文。见 [模型列表](https://api-docs.deepseek.com/api/list-models/) 与 [可用余额](https://api-docs.deepseek.com/api/get-user-balance/)。OpenAI 和兼容服务的只读检查不查询余额，实际生成仍需单独验证。
+选择服务后点“检查连接”，无需填写原句。Gemini 路径只读取 `GET /v1beta/models/{model}`。对其他服务，Worker 用同一运行时密钥发起只读的 `GET /models`，确认授权与所选模型是否在列表中；DeepSeek 官方地址还会读取 `GET /user/balance` 的 `is_available`。不发送原句、不调用生成接口、不预留每日解析次数；不会返回密钥、余额金额或完整服务商错误正文。见 [模型列表](https://api-docs.deepseek.com/api/list-models/) 与 [可用余额](https://api-docs.deepseek.com/api/get-user-balance/)。OpenAI 和兼容服务的只读检查不查询余额，实际生成仍需单独验证。
 
 检查结果可截图用于排查：授权失败 `PROVIDER_AUTH`、余额不可用 `PROVIDER_BALANCE`、模型/地址问题 `MODEL_UNAVAILABLE`、重定向被拒绝 `PROVIDER_REDIRECT`、额度/频率受限 `PROVIDER_LIMIT`、连接失败 `CHECK_NETWORK`、检查超时 `CHECK_TIMEOUT`。同时显示失败步骤和服务商 HTTP 状态（如有）。普通页面提示“已配置”只表示发现配置，不代表真实生成已经成功。
 
@@ -155,9 +167,9 @@ OpenAI 使用固定官方地址 `https://api.openai.com/v1/responses`，默认 `
 
 在笔记页输入或粘贴原句后，下面会出现听读区。点句旁“▶ 朗读”播放该行的英文，点英文单词打开词义弹窗，显示释义、音标和词典来源；弹窗也支持单词发音。默认优先使用设备的英式英语语音，没有时使用其他可用英语语音。中英混排的行只提取英文朗读，不将中文说明当成英文念。
 
-AI 解析预览中的英文例句可直接播放、点词。填入解析框后，可展开“听读解析 · 点词查义”；保存后在笔记卡片展开“听读与点词”。已保存的笔记在展开时才生成听读控件，避免一次给整个笔记列表创建大量点词按钮。显示控件不进入原文、解析、备份或 Obsidian 导出内容，也不修改笔记结构。
+AI 解析预览中的英文例句可直接播放、点词。填入解析框后，可展开“精读解析 · 听读与点词”；保存后在笔记卡片展开“听读与点词”。已保存的笔记在展开时才生成听读控件，避免一次给整个笔记列表创建大量点词按钮。显示控件不进入原文、解析、备份或 Obsidian 导出内容，也不修改笔记结构。
 
-朗读依赖浏览器 Web Speech / 系统英语语音，由用户点按触发，不添加付费 TTS 接口，不使用 DeepSeek/OpenAI 额度或每日解析次数。可点顶部“停止朗读”，再次点当前朗读按钮也会停止；离开页面或切到后台时停止。单次朗读最长 2000 字符，更长材料请分行处理。部分设备的语音可能需要下载或联网加载；无声音时检查设备音量和系统英语语音。系统不支持朗读时会禁用播放，点词仍可使用。
+朗读依赖浏览器 Web Speech / 系统英语语音，由用户点按触发，不添加付费 TTS 接口，不使用模型 API 额度或每日解析次数。可点顶部“停止朗读”，再次点当前朗读按钮也会停止；离开页面或切到后台时停止。单次朗读最长 2000 字符，更长材料请分行处理。部分设备的语音可能需要下载或联网加载；无声音时检查设备音量和系统英语语音。系统不支持朗读时会禁用播放，点词仍可使用。
 
 点词复用现有 IELTS 核心词表与 ECDICT，支持该词典已有的词形还原；显示的是一般词典释义，不保证匹配当前语境。未收录或词典加载失败时明确提示，不自动请求付费模型。首次查词需要加载站内词典资源，离线未加载的资源无法保证可用。iPhone Safari 实机声音与语音下载状态需用户试播验证。
 
@@ -198,5 +210,5 @@ python developer/tests/e2e/suite_practice_flow.py
 - iPhone Safari 实机阅读、弹窗/后台切换、词典和音频验收；再决定同标签页练习改造。
 - 旧词表、精读词汇、复习计划同步；明确各自写入和冲突模型。
 - 按官方授权和实际字段设计墨墨增量同步，保持执行器与手机功能解耦。
-- 配置真实 DeepSeek / OpenAI API 后分别验收，并在 iPhone Safari 验证后台切换和错误恢复。
+- 配置真实 Gemini / DeepSeek / OpenAI API 后分别验收，并在 iPhone Safari 验证后台切换和错误恢复。
 - Obsidian 按笔记独立文件导出，以及大规模历史的压缩/清理策略。

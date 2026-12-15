@@ -141,7 +141,8 @@ test('OpenAI Responses uses its own key, endpoint, model and strict schema witho
         const result=await service.analyze(env,{...input(),provider:'openai',model:'browser-cannot-override',apiKey:'ignored',baseUrl:'https://evil.test'});
         assert.equal(result.status,'complete');assert.equal(result.metadata.provider,'openai');assert.match(result.analysis,/句子成分/);
         const settings=await service.settings(env);assert.equal(settings.defaultProvider,'deepseek');
-        assert.equal(settings.providers.length,2);assert.ok(settings.providers.every(p=>p.enabled));
+        assert.deepEqual(settings.providers.filter(p=>p.enabled).map(p=>p.id),['deepseek','openai']);
+        assert.equal(settings.providers.find(p=>p.id==='gemini').issue,'MISSING_KEY');
         assert.ok(!JSON.stringify(settings).includes('test-only-'));assert.ok(!JSON.stringify(settings).includes('proxy.test'));
         await service.analyze(env,{...input('openai-cached-request'),provider:'openai'});assert.equal(calls,1);
     }finally{DB.close();}
@@ -318,5 +319,95 @@ test('analysis endpoints require login and same-origin writes; missing key does 
         assert.equal(check.ok,false);assert.equal(check.code,'AI_NOT_CONFIGURED');
         assert.equal((await call('/api/analysis','POST',input(),cookie)).status,503);
         assert.equal((await call('/api/changes','GET',undefined,cookie)).status,200);
+    }finally{DB.close();}
+});
+
+const richExplanation = () => ({...explanation, meaning:'他们生产农产品。',sentences:[{
+    translation:'他们生产农产品。',
+    words:[
+        {word:'They',lemma:'they',pos:'代词',meaning:'他们',usage:'第三人称复数'},
+        {word:'produce',lemma:'produce',pos:'动词',meaning:'生产',usage:'produce food 生产食物'},
+        {word:'produce',lemma:'produce',pos:'名词',meaning:'农产品',usage:'fresh produce 新鲜农产品'}
+    ]
+}]});
+const geminiSuccess = details => Response.json({status:'completed',steps:[
+    {type:'thought',content:[{type:'text',text:'not-output'}]},
+    {type:'model_output',content:[{type:'text',text:JSON.stringify(details)}]}
+]});
+test('Gemini is preferred when configured, authenticates only to Google, and keeps distinct senses of repeated words',async()=>{
+    const DB=createDatabase();
+    const env={...envFor(DB),GEMINI_API_KEY:'fake-gemini-key',OPENAI_API_KEY:'fake-openai-key',AI_MODEL:'other',AI_BASE_URL:'https://example.test'};
+    const submitted={...input('gemini-duplicate-word','They produce produce.'),apiKey:'ignored',baseUrl:'https://example.test',model:'untrusted',note:'unrelated-note'};
+    let calls=0;
+    const service=createAnalysisService({fetchImpl:async(url,options)=>{
+        assert.equal(options.headers.Authorization,undefined);
+        assert.equal(options.headers['x-goog-api-key'],env.GEMINI_API_KEY);
+        assert.equal(options.redirect,'manual');
+        if(options.method==='GET'){
+            assert.equal(url,'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite');
+            assert.equal(options.body,undefined);
+            return Response.json({name:'models/gemini-3.5-flash-lite'});
+        }
+        calls++;
+        assert.equal(url,'https://generativelanguage.googleapis.com/v1beta/interactions');
+        assert.equal(options.headers['Api-Revision'],'2026-05-20');
+        const body=JSON.parse(options.body);
+        assert.equal(body.store,false);
+        assert.equal(body.model,'gemini-3.5-flash-lite');
+        assert.equal(body.response_format.mime_type,'application/json');
+        assert.ok(body.response_format.schema.required.includes('sentences'));
+        assert.deepEqual(JSON.parse(body.input).tokens,['They','produce','produce']);
+        assert.ok(!/fake-|unrelated-note|untrusted/.test(options.body));
+        return geminiSuccess(richExplanation());
+    }});
+    try {
+        const config=await service.settings(env);
+        assert.equal(config.defaultProvider,'gemini');
+        assert.equal((await service.settings({...env,AI_PROVIDER:'openai'})).defaultProvider,'openai');
+        assert.ok(!JSON.stringify(config).includes('fake-'));
+        assert.equal((await service.check(env,{})).ok,true);
+        assert.equal((await service.settings(env)).usage.used,0);
+        const result=await service.analyze(env,submitted);
+        assert.equal(result.metadata.provider,'gemini');
+        assert.match(result.analysis,/逐句精读/);
+        assert.match(result.analysis,/produce｜produce｜动词｜生产/);
+        assert.match(result.analysis,/produce｜produce｜名词｜农产品/);
+        assert.ok(!result.analysis.includes('not-output'));
+        assert.equal((await service.analyze(env,{...submitted,requestId:'gemini-repeat-request'})).cached,true);
+        assert.equal((await service.settings(env)).usage.used,1);
+        assert.equal(calls,1);
+    }finally{DB.close();}
+});
+test('Gemini checks cannot use other API keys and incomplete alignment is not cached', async()=>{
+    const DB=createDatabase();
+    const env=envFor(DB);let calls=0;
+    const service=createAnalysisService({fetchImpl:async()=>{
+        calls++;
+        const data=richExplanation();data.sentences[0].words.pop();
+        return geminiSuccess(data);
+    }});
+    const request={...input('gemini-validation-test','They produce produce.'),provider:'gemini'};
+    try{
+        await assert.rejects(service.analyze(env,request),{code:'AI_NOT_CONFIGURED'});
+        const google={...env,GEMINI_API_KEY:'fake-gemini-key'};
+        await assert.rejects(service.analyze({...google,GEMINI_MODEL:'../private'},request),{code:'AI_NOT_CONFIGURED'});
+        assert.equal(calls,0);
+        await assert.rejects(service.analyze(google,request),{code:'ALIGNMENT_INVALID'});
+        assert.equal((await service.status(google,request.requestId)).status,'failed');
+        assert.equal(calls,1);
+    }finally{DB.close();}
+});
+test('Gemini keeps a numeric introduction with the next sentence',async()=>{
+    const DB=createDatabase();
+    const data=richExplanation();
+    data.sentences.push({translation:'20 年过去了。',words:[
+        {word:'years',lemma:'year',pos:'名词',meaning:'年',usage:'复数'},
+        {word:'passed',lemma:'pass',pos:'动词',meaning:'过去',usage:'过去式'}
+    ]});
+    const service=createAnalysisService({fetchImpl:async()=>geminiSuccess(data)});
+    try {
+        const result=await service.analyze({...envFor(DB),GEMINI_API_KEY:'fake-key'},
+            input('gemini-two-sentences','They produce produce. 20 years passed.'));
+        assert.deepEqual(result.details.sentences.map(s=>s.original),['They produce produce.','20 years passed.']);
     }finally{DB.close();}
 });

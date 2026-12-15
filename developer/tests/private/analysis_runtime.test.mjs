@@ -36,9 +36,22 @@ test('workerd supports authenticated model checks and generation while rejecting
             {type:'ESModule',path:fileURLToPath(new URL('../../../cloud/analysis/service.mjs',import.meta.url)),contents:source}
         ],
         d1Databases:{DB:'runtime-analysis-only'},
-        bindings:{DEEPSEEK_API_KEY:'runtime-only-deepseek-key',OPENAI_API_KEY:'runtime-only-openai-key'},
+        bindings:{GEMINI_API_KEY:'runtime-only-google-key',DEEPSEEK_API_KEY:'runtime-only-deepseek-key',OPENAI_API_KEY:'runtime-only-openai-key'},
         outboundService:async request=>{
             const url=new URL(request.url);
+            if (url.hostname==='generativelanguage.googleapis.com') {
+                assert.equal(request.headers.get('x-goog-api-key'),'runtime-only-google-key');
+                assert.equal(request.headers.get('Authorization'),null);
+                requests.push({url:url.href,method:request.method});
+                if (redirect) return new RuntimeResponse(null,{status:307,headers:{Location:'https://untrusted.test/do-not-follow'}});
+                if (request.method==='GET') return RuntimeResponse.json({name:'models/gemini-3.5-flash-lite'});
+                assert.equal(url.pathname,'/v1beta/interactions');
+                const body=await request.json();
+                assert.equal(body.store,false);
+                const words=JSON.parse(body.input).tokens.map(word=>({word,lemma:word,pos:'词性',meaning:'语境义',usage:'用法'}));
+                const detail={...example,sentences:[{translation:example.meaning,words}]};
+                return RuntimeResponse.json({status:'completed',steps:[{type:'model_output',content:[{type:'text',text:JSON.stringify(detail)}]}]});
+            }
             assert.ok(['api.deepseek.com','api.openai.com'].includes(url.hostname),'credentials must never reach a redirect destination');
             assert.equal(request.headers.get('Authorization'),'Bearer '+(url.hostname==='api.openai.com'?'runtime-only-openai-key':'runtime-only-deepseek-key'));
             requests.push({url:url.href,method:request.method});
@@ -65,17 +78,20 @@ test('workerd supports authenticated model checks and generation while rejecting
         for(const sql of migration.split(';').map(value=>value.trim()).filter(Boolean))await db.prepare(sql).run();
         assert.equal((await call('/check',{provider:'deepseek'})).body.ok,true);
         assert.equal((await call('/check',{provider:'openai'})).body.ok,true);
+        assert.equal((await call('/check',{provider:'gemini'})).body.ok,true);
         assert.equal((await db.prepare('SELECT count(*) AS count FROM analysis_requests').first()).count,0);
-        for(const provider of ['deepseek','openai']){
+        for(const provider of ['deepseek','openai','gemini']){
             const result=await call('/analyze',{provider,text:'Public policy affects education.',category:'grammar',requestId:'runtime-analysis-'+provider});
             assert.equal(result.status,200);assert.equal(result.body.status,'complete');assert.equal(result.body.metadata.provider,provider);
         }
-        assert.equal((await db.prepare("SELECT count(*) AS count FROM analysis_requests WHERE status='complete'").first()).count,2);
-        assert.equal(requests.length,5);
+        assert.equal((await db.prepare("SELECT count(*) AS count FROM analysis_requests WHERE status='complete'").first()).count,3);
+        assert.equal(requests.length,7);
         redirect=true;
         const check=await call('/check',{provider:'deepseek'});assert.equal(check.body.code,'PROVIDER_REDIRECT');
         const generation=await call('/analyze',{provider:'deepseek',text:'Different sentence.',category:'grammar',requestId:'runtime-analysis-redirect'});
         assert.equal(generation.body.code,'PROVIDER_REDIRECT');assert.equal(generation.body.diagnostic.httpStatus,307);
-        assert.equal(requests.length,7);
+        const denied=await call('/check',{provider:'gemini'});
+        assert.equal(denied.body.code,'PROVIDER_REDIRECT');
+        assert.equal(requests.length,10);
     }finally{await mf.dispose();}
 });

@@ -43,10 +43,10 @@
             const note = row.data;
             const card = element('article', undefined, 'note-card');
             card.append(element('p', `${note.category === 'grammar' ? '语法' : '词汇'} · ${new Date(note.createdAt).toLocaleString()} · ${row.conflict ? '版本待选择' : row.dirty ? '待同步' : '已同步'}`, 'note-meta'), element('h3', note.text));
-            if (note.analysis) card.append(element('p', note.analysis));
+            if (note.analysis) card.append(element('p', note.analysis.split('\n\n逐句精读\n')[0]));
             if (note.source) card.append(element('p', '来源：' + note.source, 'note-meta'));
             const study = element('details',undefined,'sentence-study');
-            study.append(element('summary','听读与点词'));
+            study.append(element('summary',note.analysis?.includes('逐句精读\n') ? '逐句精读 · 听读与点词' : '听读与点词'));
             const sourceStudy = element('div',undefined,'interactive-text');
             const analysisStudy = element('div',undefined,'interactive-text');
             study.append(sourceStudy,analysisStudy);
@@ -55,7 +55,7 @@
                 if (study.open) {
                     openStudies.add(note.id);
                     if (!hydrated) {
-                        window.AtlasSentenceTools.render(sourceStudy,note.text);
+                        window.AtlasSentenceTools.render(sourceStudy,note.text,note.analysis);
                         window.AtlasSentenceTools.render(analysisStudy,note.analysis);
                         hydrated = true;
                     }
@@ -121,15 +121,15 @@
         try {
             const dictionary = await window.ensureReadingDictionary();
             const result = dictionary.lookup(text);
-            const entries = result.parts || [result];
-            $('#dictionary-result').textContent = result.found ? entries.map(entry => `${entry.term} ${entry.phonetic || ''}\n${entry.zh || entry.en || ''}\n来源：${entry.sourceLabel || '本地词典'}`).join('\n\n') : '本地词典未收录，可手动补充理解。';
+            const detail=window.AtlasSentenceTools.dictionaryText(result,text);
+            $('#dictionary-result').textContent = detail ? [result.phonetic,detail].filter(Boolean).join('\n') : '本地词典未收录，可手动补充理解。';
         } catch (error) { $('#dictionary-result').textContent = error.message; }
     };
     $('#copy-prompt').onclick = async () => {
         const text = $('#note-text').value.trim();
         if (!text) return tell('先填写需要解析的单词或句子。');
-        const prompt = `请用中文帮助我理解下面的英语内容，我的 IELTS 目标是 7 分以上。按适用情况说明：1.语境词义；2.句子主干与成分；3.从句、时态和非谓语结构；4.固定搭配；5.两个原创 IELTS 场景例句及翻译。孤立单词不强行分析句法，存在歧义时说明，不确定的地方明确标出。\n\n${text}`;
-        try { await navigator.clipboard.writeText(prompt); tell('已复制。到 ChatGPT 粘贴解析后，把结果保存回来。'); }
+        const prompt = `请用中文帮助我理解下面的英语内容，我的 IELTS 目标是 7 分以上。按适用情况说明：1.逐句翻译和逐词对照，包括原形、词性、本句义与其他常用义；2.句子主干与成分；3.从句、时态和非谓语结构；4.固定搭配；5.两个原创 IELTS 场景例句及翻译。孤立单词不强行分析句法，存在歧义时说明，不确定的地方明确标出。\n\n${text}`;
+        try { await navigator.clipboard.writeText(prompt); tell('已复制。可粘贴到 Gemini 或其他助手，再将解析保存回来。'); }
         catch (_) { $('#note-analysis').value = prompt; tell('剪贴板不可用，提示词已放入解析框，可手动复制。'); }
     };
     $('#note-filter').onchange = () => render().catch(error => tell(error.message));

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "appVersion": "0.6.3.2",
-  "buildId": "sha256:dd98fa2236a0b87d432c7a9134af8173631f6da7d29874fe028557f3abf43667",
+  "buildId": "sha256:fce796efab2a838e83c94595bbb9b3c736b409b795328cdedbbfd40e379f2d3c",
   "mappingPath": "assets/generated/diagnostics/build-manifest.json",
   "readingResources": [
     "assets/generated/reading-exams/p1-high-01.js",
@@ -626,7 +626,7 @@
     },
     {
       "path": "js/private/cloudSync.js",
-      "sha256": "762143f722fd561fb35d875e654a8ef08d05a9ed7d8169983f84f223e5e58b2a"
+      "sha256": "dbe80dabf0e4b98b1891e5852c63b96bbe8ce8f73065974129f413a13a086421"
     },
     {
       "path": "js/private/store.js",
@@ -634,23 +634,23 @@
     },
     {
       "path": "learn/analysis.js",
-      "sha256": "653cd4229a7a5e8509957095836fd450fb5febfe0cc404df3d216c0df21d8523"
+      "sha256": "d1a27c88b1ca26d9c43e899b35bf33620e147988f1a562bdfcbf2b8d10bc56dc"
     },
     {
       "path": "learn/index.html",
-      "sha256": "7c8fbff419991ca20db009d56e71c319f05c4b5641c405f2fef85e4ec8fdd1a7"
+      "sha256": "11e07edb39e3a3f84bcce9121fdc6b1f55e02f78b642d9d16b6fd8d67d5d2097"
     },
     {
       "path": "learn/notebook.js",
-      "sha256": "abf344c450194a9e502fbd21a7886a71ad827ebbd3e1c6152eab83499d4fd422"
+      "sha256": "41d36046903a71cb12d4273e98b7c03ae985e2b51d419f63b949f642842df758"
     },
     {
       "path": "learn/sentenceTools.js",
-      "sha256": "c8d284e9cec0efd80dcb76ffa92027053a44186d107f9596d11ba6ab9384c8d0"
+      "sha256": "2d2df6441f3c0675d65681a87f067527b8a993eceb55f17cbbad9ff8837202d7"
     },
     {
       "path": "learn/style.css",
-      "sha256": "069c83c444913477c12d0dd6446fe4b0df85d5bfb0d8a5d6f24c97a8f42b2c56"
+      "sha256": "4aeda2aff9eef91f02361ad38f5b77622b008df99eab08adfc4d6f22c9a14048"
     },
     {
       "path": "scripts/build-bundles.mjs",

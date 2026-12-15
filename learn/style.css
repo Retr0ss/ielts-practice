@@ -11,3 +11,21 @@
 .sentence-play[aria-pressed="true"],#word-speak[aria-pressed="true"]{background:var(--accent);color:#fff}
 #word-dialog{width:min(440px,calc(100% - 32px));max-height:80svh;overflow:auto;border:1px solid var(--line);border-radius:18px;padding:24px;background:var(--paper);color:var(--ink)}
 #word-dialog::backdrop{background:#173c3766}#word-dialog p{white-space:pre-wrap;overflow-wrap:anywhere}#word-dialog h2{overflow-wrap:anywhere}
+/* Interlinear notes keep the original vocabulary and export as plain text. */
+.aligned-card{padding:14px 0 16px;border-bottom:1px solid var(--line);white-space:normal;line-height:1.6}
+.aligned-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--accent);font-size:.88rem}
+.aligned-original{font:1.12rem/1.6 Georgia,serif;margin:8px 0}
+.aligned-translation{font-size:.97rem;color:var(--ink);margin-bottom:12px}
+.aligned-words{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.aligned-word{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:7px 10px;max-width:100%;border:1px solid #c9ddd0;border-radius:9px;background:white;color:var(--ink);text-align:left;overflow-wrap:anywhere}
+.aligned-word strong,.aligned-word span{max-width:100%}
+.aligned-word strong{font:600 1.04rem/1.35 Georgia,serif}
+.aligned-word span{font-size:.875rem;line-height:1.4;color:#3d6355}
+.aligned-word:hover,.aligned-word:focus-visible,.sentence-word.has-context{background:#e1eee3}
+#word-context{padding:14px 16px;background:#e2f0e7;border-radius:12px;overflow-wrap:anywhere}
+#word-context strong{font-size:.88rem;color:var(--accent)}
+#word-context p{margin:6px 0}
+#word-context .current-meaning{font-size:1.12rem;font-weight:650}
+#word-dialog .dictionary-heading{font-size:1rem;margin:16px 0 5px}
+#word-dialog .actions{position:sticky;bottom:0;background:var(--paper);padding:10px 0}
+#word-meaning,#dictionary-result{white-space:pre-wrap;overflow-wrap:anywhere}

@@ -18,7 +18,7 @@
     async function api(path, payload, options = {}) {
         const controller = new AbortController();
         requests.add(controller);
-        const timeout = setTimeout(() => controller.abort(), Math.min(60000, Number(options.timeoutMs) || 15000));
+        const timeout = setTimeout(() => controller.abort(), Math.min(path === '/api/analysis' ? 100000 : 60000, Number(options.timeoutMs) || 15000));
         try {
             const response = await fetch(path, { credentials: 'same-origin', cache: 'no-store', signal: controller.signal,
                 method: payload === undefined ? 'GET' : 'POST',

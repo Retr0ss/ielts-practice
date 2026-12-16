@@ -4,6 +4,23 @@
     const app = window.AtlasPrivate;
     if (!app) { $('#notice').textContent = '请通过私人云端服务访问此页面；静态预览不提供云同步。'; return; }
     const { store } = app;
+    const tools=$('.notebook-tools');
+    tools.querySelector('label').addEventListener('keydown',e=>{
+        if (e.key==='Enter' || e.key===' ') {e.preventDefault();$('#restore-file').click();}
+    });
+    document.addEventListener('click',e=>{ if (!tools.contains(e.target)) tools.open=false; });
+    document.addEventListener('keydown',e=>{ if(e.key==='Escape') tools.open=false; });
+    function showPane(pane) {
+        $('.notebook-grid').dataset.pane=pane;
+        for(const button of document.querySelectorAll('[data-pane][type=button]')) {
+            button.setAttribute('aria-pressed',String(button.dataset.pane===pane));
+        }
+    }
+    for(const tab of document.querySelectorAll('.note-tabs button')) tab.onclick=()=>{
+        showPane(tab.dataset.pane);
+        $('#'+tab.dataset.pane).scrollIntoView({block:'start'});
+    };
+    showPane('capture');
     let editedAt = null;
     let editorOperation = null;
     const openStudies = new Set();
@@ -21,12 +38,13 @@
         button.onclick = () => Promise.resolve().then(handler).catch(error => tell(error.message));
         return button;
     }
-    function reset() { $('#note-form').reset(); $('#note-id').value = ''; editedAt = null; editorOperation = null; $('#editor-title').textContent = '留住一个疑问'; window.dispatchEvent(new Event('atlas-note-editor-changed')); }
+    function reset() { $('#note-form').reset(); $('#note-id').value = ''; editedAt = null; editorOperation = null; $('#editor-title').textContent = '添加笔记'; window.dispatchEvent(new Event('atlas-note-editor-changed')); }
     function edit(row) {
         const note = row.data;
         $('#note-id').value = note.id; $('#note-text').value = note.text; $('#note-analysis').value = note.analysis;
         $('#note-source').value = note.source; $('#note-category').value = note.category; editedAt = note.updatedAt; editorOperation = row.operationId;
-        $('#editor-title').textContent = '补充你的理解'; $('#note-text').focus(); window.scrollTo({ top: 0, behavior: 'smooth' });
+        showPane('capture');
+        $('#editor-title').textContent = '编辑笔记'; $('#note-text').focus(); window.scrollTo({ top: 0, behavior: 'smooth' });
         window.dispatchEvent(new Event('atlas-note-editor-changed'));
     }
     async function render() {
@@ -122,7 +140,7 @@
             const dictionary = await window.ensureReadingDictionary();
             const result = dictionary.lookup(text);
             const detail=window.AtlasSentenceTools.dictionaryText(result,text);
-            $('#dictionary-result').textContent = detail ? [result.phonetic,detail].filter(Boolean).join('\n') : '本地词典未收录，可手动补充理解。';
+            $('#dictionary-result').textContent = detail ? [result.phonetic,detail,'来源：'+(result.sourceLabel||'本地词典')].filter(Boolean).join('\n') : '本地词典未收录，可手动补充理解。';
         } catch (error) { $('#dictionary-result').textContent = error.message; }
     };
     $('#copy-prompt').onclick = async () => {

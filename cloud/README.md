@@ -6,12 +6,14 @@
 
 ## 已实现的使用路径
 
-- `/learn/login.html`：单用户私人访问码登录；没有公开注册。
-- `/learn/index.html`：词汇/语法笔记、今日收集、待复习、已掌握、搜索。
+- 收藏 `/` 或 `/index.html` 可在登录后进入原项目的学习总览。可按 P1、P2、P3 浏览阅读题库，也可直接打开书架、无尽模式和套题模式。
+- `/learn/login.html` 提供单用户私人访问码登录。直接打开题库、练习记录、更多工具、设置、每日学习或学习笔记时，登录后回到所选页面。
+- 在手机上，底栏可切换首页、题库、每日学习、笔记和练习记录，右上角可打开工具和设置。桌面浏览器将这些入口放在顶部。题目沿用原版答题界面。
+- `/learn/index.html` 提供词汇和语法笔记、今日收集、待复习、已掌握和搜索。备份、恢复、导出和退出登录在「笔记管理」中。
 - 保存原句、来源和解析。复用本地词典；也可复制提示词到 ChatGPT 后手工粘贴结果。
 - 可选 Gemini / DeepSeek / OpenAI 自动解析，提供中文词义、句子成分、语法结构、搭配和两个原创 IELTS 场景例句。先预览，明确追加或替换解析框，编辑后保存。
 - 原句与解析例句支持系统英语朗读、停止播放及点词查义；复用本地词典，不消耗模型解析次数。已保存笔记提供“听读与点词”入口。
-- 阅读网页顶部增加笔记入口和同步状态。
+- 点击顶部的同步图标可以手动同步，在页脚可查看同步状态。
 - 已提交练习（含记录中的答案和注释）、独立学习笔记跨设备同步。
 - 笔记本机先保存，网络重试；显式处理版本冲突和删除墓碑。
 - JSON 备份与恢复；每日格式 Markdown 导出，可保存到 Obsidian，笔记保留稳定 ID/块引用。
@@ -212,6 +214,8 @@ python developer/tests/e2e/suite_practice_flow.py
 ```
 
 仅本地开发：从模板创建 `cloud/wrangler.local.jsonc`，在 `cloud/.dev.vars` 设置测试摘要，使用本地 D1（`wrangler d1 migrations apply ... --local --config wrangler.local.jsonc`），然后 `wrangler dev --local --local-protocol https --config wrangler.local.jsonc`。不要复用真实登录码做自动化测试。
+
+在本地服务启动后，运行 `python developer/tests/private/portal_flow.py` 可验证首页登录、手机和桌面导航、P1 答题页、套题入口、个人学习页和三个工具快捷入口。
 
 `developer/tests/private/browser_flow.py` 默认使用本机 `https://127.0.0.1:8791` 和固定的、仅用于本地测试的访问码。支持 Chromium 和 WebKit；可用 `ATLAS_TEST_BROWSERS=chromium` 选择。覆盖手机尺寸、两设备、离线冲突、练习往返、本地修订冲突、删除、导出、HTML 注入、重载和匿名访问。它拒绝连接生产 URL。
 

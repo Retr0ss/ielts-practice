@@ -13,7 +13,7 @@ with sync_playwright() as p:
         page.route('**/api/analysis/config',lambda route:route.fulfill(json=config))
         page.route('**/api/analysis',lambda route:route.fulfill(json=result))
         page.route('**/api/analysis/check',lambda route:route.fulfill(json={'ok':False,'code':'PROVIDER_BALANCE','stage':'balance','httpStatus':402,'message':'DeepSeek API 余额不可用，请到开放平台检查余额'}))
-        page.goto(URL+'/learn/login.html')
+        page.goto(URL+'/learn/index.html')
         page.locator('#access-code').fill('local-test-access-code-not-for-production')
         page.locator('button[type=submit]').click()
         page.wait_for_url('**/learn/index.html')

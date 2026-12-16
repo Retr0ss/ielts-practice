@@ -1,6 +1,6 @@
 document.querySelector('#login-form').addEventListener('submit', async event => {
     event.preventDefault();
-    const button = event.target.querySelector('button');
+    const button = event.target.querySelector('button[type=submit]');
     const status = document.querySelector('#login-status');
     button.disabled = true;
     status.textContent = '正在进入…';
@@ -11,7 +11,20 @@ document.querySelector('#login-form').addEventListener('submit', async event => 
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || '登录失败');
         document.querySelector('#access-code').value = '';
-        location.replace(new URLSearchParams(location.search).get('next')==='daily' ? '/learn/daily.html' : '/learn/index.html');
+        const next = new URLSearchParams(location.search).get('next');
+        if (next === 'notes') location.replace('/learn/index.html');
+        else if (next === 'daily') location.replace('/learn/daily.html');
+        else if (['browse','practice','more','settings'].includes(next)) location.replace('/index.html?view='+next);
+        else location.replace('/index.html');
     } catch (error) { status.textContent = error.message; }
     finally { button.disabled = false; }
+});
+
+const reveal = document.querySelector('#reveal-code');
+reveal.addEventListener('click', () => {
+    const field = document.querySelector('#access-code');
+    const show = field.type==='password';
+    field.type=show ? 'text' : 'password';
+    reveal.setAttribute('aria-pressed',String(show));
+    reveal.setAttribute('aria-label',show ? '隐藏访问码' : '显示访问码');
 });

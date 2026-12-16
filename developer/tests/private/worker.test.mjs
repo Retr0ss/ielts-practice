@@ -53,7 +53,16 @@ test('private assets, CSRF, session logout, configuration failure and rotation',
         for (const path of ['/assets/generated/reading-exams/p1-high-01.js', '/assets/audio.mp3', '/api/changes', '/templates/exam.html']) {
             const response = await request(path); assert.equal(response.status, 401); assert.match(response.headers.get('Cache-Control'), /no-store/);
         }
-        assert.equal((await request('/')).status, 303);
+        for (const [path, suffix] of [
+            ['/', ''], ['/index.html', ''], ['/learn/index.html', '?next=notes'],
+            ['/learn/daily.html', '?next=daily'], ['/index.html?view=more', '?next=more'],
+            ['/?view=browse', '?next=browse'], ['/?view=//other.test', '']
+        ]) {
+            const redirect = await request(path);
+            assert.equal(redirect.status, 303);
+            assert.equal(redirect.headers.get('Location'), 'https://atlas.test/learn/login.html' + suffix);
+        }
+        assert.equal((await request('/js/private/atlasShell.js')).status, 401);
         assert.equal((await request('/learn/login.html')).status, 200);
         assert.equal((await request('/api/login', { method: 'POST', payload: { accessCode }, origin: 'https://other.test' })).status, 403);
         assert.equal((await request('/api/login', { method: 'POST', payload: { accessCode: 'wrong' } })).status, 401);
@@ -61,7 +70,19 @@ test('private assets, CSRF, session logout, configuration failure and rotation',
         assert.equal(loggedIn.status, 200);
         const cookie = loggedIn.headers.get('Set-Cookie').split(';')[0];
         assert.match(loggedIn.headers.get('Set-Cookie'), /HttpOnly; Secure; SameSite=Strict/);
-        const page = await request('/index.html', { cookie }); assert.equal(page.status, 200); assert.match(await page.text(), /atlas-private/);
+        for (const path of ['/', '/learn/']) {
+            const redirect = await request(path, { cookie });
+            assert.equal(redirect.headers.get('Location'), 'https://atlas.test'+path+'index.html');
+        }
+        for (const path of ['/index.html','/learn/index.html','/learn/daily.html']) {
+            const page = await request(path, { cookie });
+            assert.equal(page.status, 200);
+            const html = await page.text();
+            assert.match(html, /atlas-private/);
+            assert.match(html, /atlasShell\.js/);
+        }
+        const exam = await request('/assets/exam.html', { cookie });
+        assert.doesNotMatch(await exam.text(), /atlasShell\.js/);
         assert.equal((await request('/api/changes', { method: 'POST', cookie, payload: mutation('n1','op'), marker: false })).status, 403);
         assert.equal((await request('/api/changes', { method: 'POST', cookie, payload: mutation('n1','op') })).status, 200);
         const pulled = await (await request('/api/changes?cursor=0', { cookie })).json(); assert.equal(pulled.changes.length, 1);

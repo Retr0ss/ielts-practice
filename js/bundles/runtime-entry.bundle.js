@@ -690,7 +690,7 @@
             asciiContainer.innerHTML = '';
         }
 
-        if (themeName === 'newjeans' || themeName === 'ascii-flower') {
+        if (themeName === 'newjeans' || themeName === 'ascii-flower' || themeName === 'atlas-paper') {
             try {
                 if (global.SHUIThreeBackground) {
                     global.SHUIThreeBackground.destroy();
@@ -731,10 +731,11 @@
     async function init() {
         if (themeIntentGeneration > 0) return;
         const generation = themeIntentGeneration;
-        let saved = 'floral-bloom';
+        const fallback = document.querySelector?.('meta[name="atlas-private"]') ? 'atlas-paper' : 'floral-bloom';
+        let saved = fallback;
         try {
             await global.AppData.ready;
-            saved = await global.AppData.preferences.getThreeBackground() || 'floral-bloom';
+            saved = await global.AppData.preferences.getThreeBackground() || fallback;
         } catch (_) { }
         // A theme selected while preferences load is newer than this startup
         // read, including when that read fails and falls back to the default.

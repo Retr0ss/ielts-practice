@@ -54,6 +54,7 @@ export function buildDiagnosticArtifacts({ renderedBundles, bundleInputs, readSo
         .map(([file, html]) => [file, html.replace(BLOCK, START + '\n' + END)])) };
     for (const source of [CONTRACT, COLLECTOR, 'scripts/build-bundles.mjs', 'scripts/diagnostic-build.mjs',
         'developer/package.json', 'assets/vendor/three.min.js', 'assets/images/favicon.svg', 'assets/images/logo.svg',
+        'learn/atlas.css', 'learn/atlas-mark.svg', 'learn/westminster.svg', 'js/private/atlasShell.js',
         'learn/daily.html', 'learn/daily.js', 'learn/daily.css', 'learn/sample.js',
         'learn/index.html', 'learn/notebook.js', 'learn/analysis.js', 'learn/sentenceTools.js', 'learn/style.css', 'js/private/store.js', 'js/private/cloudSync.js',
         'assets/generated/reading-exams/manifest.js', 'assets/generated/reading-explanations/manifest.js',

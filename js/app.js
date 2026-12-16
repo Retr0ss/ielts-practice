@@ -992,7 +992,9 @@ class ExamSystemApp {
                 this.setupGlobalErrorHandling();
                 this.isInitialized = true;
                 this.showLoading(false);
-                this.showUserMessage('系统初始化完成', 'success');
+                if (!document.getElementById('atlas-header')) {
+                    this.showUserMessage('系统初始化完成', 'success');
+                }
                 try { window.AppOperationDiagnostics?.breadcrumb('main', 'initialize', 'succeeded'); } catch (_) { }
                 try { window.AppDiagnostics?.markReady(); } catch (_) { }
             } catch (error) {

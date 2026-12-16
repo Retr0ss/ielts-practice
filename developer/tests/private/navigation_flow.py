@@ -10,7 +10,7 @@ with sync_playwright() as p:
     try:
         page = context.new_page()
         page.on('dialog', lambda dialog: dialog.accept())
-        page.goto(URL + '/learn/login.html')
+        page.goto(URL + '/learn/index.html')
         page.locator('#access-code').fill('local-test-access-code-not-for-production')
         page.locator('button[type=submit]').click()
         page.wait_for_url('**/learn/index.html')
@@ -18,7 +18,7 @@ with sync_playwright() as p:
         page.evaluate('async () => { await AppData.ready; await AtlasPrivate.sync(); }')
         page.get_by_role('link', name='开始阅读练习 ↗').click()
         page.wait_for_url('**/index.html')
-        page.wait_for_function('window.app && app.isInitialized === true')
+        page.wait_for_function('window.app?.isInitialized === true')
         page.go_back()
         page.wait_for_url('**/learn/index.html')
         page.wait_for_function('window.AtlasPrivate && window.AppDiagnostics')

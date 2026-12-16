@@ -28,7 +28,7 @@ with sync_playwright() as p:
             model_calls.append(route.request.post_data_json)
             route.fulfill(json=result)
         page.route('**/api/analysis',analyze)
-        page.goto(URL+'/learn/login.html')
+        page.goto(URL+'/learn/index.html')
         page.locator('#access-code').fill('local-test-access-code-not-for-production')
         page.locator('button[type=submit]').click()
         page.wait_for_url('**/learn/index.html')

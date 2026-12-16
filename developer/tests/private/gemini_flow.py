@@ -44,7 +44,7 @@ with sync_playwright() as p:
         page = context.new_page()
         page.route('**/api/analysis/config', lambda route: route.fulfill(json=config))
         page.route('**/api/analysis', analyze)
-        page.goto(URL + '/learn/login.html')
+        page.goto(URL + '/learn/index.html')
         page.locator('#access-code').fill('local-test-access-code-not-for-production')
         page.locator('button[type=submit]').click()
         page.wait_for_url('**/learn/index.html')

@@ -150,18 +150,25 @@ async function route(request, env) {
     }
     // Only the login document and its scripts/styles are anonymous. All bank
     // files, generated exercises, PDFs and audio go through session validation.
-    const publicFiles = ['/learn/login.html', '/learn/login.js', '/learn/style.css'];
+    const publicFiles = ['/learn/login.html', '/learn/login.js', '/learn/style.css', '/learn/atlas.css', '/learn/westminster.svg', '/learn/atlas-mark.svg'];
     if (publicFiles.includes(url.pathname) && ['GET', 'HEAD'].includes(request.method)) return env.ASSETS.fetch(request);
     const session = await sessionFor(request, env);
+    // Preserve the requested destination across login without accepting arbitrary URLs.
+    const main = url.pathname === '/' || url.pathname === '/index.html';
+    const notebook = url.pathname === '/learn/' || url.pathname === '/learn/index.html';
+    const daily = url.pathname === '/learn/daily.html';
     if (!session) {
-        if (url.pathname.startsWith('/api/')) return json({ error: '请先登录' }, 401);
-        if (request.method === 'GET' && url.pathname === '/learn/daily.html') {
-            return Response.redirect(`${url.origin}/learn/login.html?next=daily`, 303);
-        }
-        if (request.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html' || url.pathname === '/learn/' || url.pathname === '/learn/index.html')) {
-            return Response.redirect(`${url.origin}/learn/login.html`, 303);
+        if (request.method === 'GET' && (main || notebook || daily)) {
+            const view = url.searchParams.get('view');
+            const next = daily ? 'daily' : notebook ? 'notes'
+                : ['browse','practice','more','settings'].includes(view) ? view : '';
+            return Response.redirect(url.origin+'/learn/login.html'+(next ? '?next='+next : ''),303);
         }
         return json({ error: '请先登录' }, 401);
+    }
+    // Assets use html_handling:none, so directories need an explicit entry file.
+    if (['GET','HEAD'].includes(request.method) && (url.pathname==='/' || url.pathname==='/learn/')) {
+        return Response.redirect(url.origin+url.pathname+'index.html'+url.search,303);
     }
     if (!['GET', 'HEAD'].includes(request.method)) sameOrigin(request);
     if (url.pathname === '/api/daily' && request.method === 'GET') return json(await dailyService.status(env,url.searchParams.get('day')));
@@ -200,7 +207,10 @@ async function route(request, env) {
         const html = await result.text();
         const headers = new Headers(result.headers);
         for (const name of ['content-length', 'content-encoding', 'etag']) headers.delete(name);
-        return new Response(html.replace(/<head>/i, '<head><meta name="atlas-private" content="1">'), { status: result.status, headers });
+        const tagged = html.replace(/<head>/i, '<head><meta name="atlas-private" content="1">');
+        const shell = '<link rel="stylesheet" href="/learn/atlas.css"><script src="/js/private/atlasShell.js" defer></script>';
+        return new Response(main || notebook || daily ? tagged.replace(/<\/head>/i, shell+'</head>') : tagged,
+            { status:result.status,headers });
     }
     return result;
 }

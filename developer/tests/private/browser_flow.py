@@ -19,7 +19,7 @@ def sync(page):
 
 def login(context):
     page = context.new_page()
-    page.goto(URL + '/learn/login.html')
+    page.goto(URL + '/learn/index.html')
     page.locator('#access-code').fill('local-test-access-code-not-for-production')
     page.get_by_role('button', name='进入学习', exact=True).click()
     page.wait_for_url('**/learn/index.html')
@@ -88,6 +88,7 @@ def run(browser_type):
         }''', record_id)
         sync(a)
         sync(b)
+        a.locator('.notebook-tools summary').click()
         with a.expect_download() as backup_download:
             a.locator('#backup').click()
         backup_path = backup_download.value.path()
@@ -103,6 +104,8 @@ def run(browser_type):
         sync(b)
         assert b.evaluate('(id) => AppData.practice.get(id).then(Boolean)', record_id), 'JSON restore lost a practice record'
 
+        if not a.locator('#export').is_visible():
+            a.locator('.notebook-tools summary').click()
         with a.expect_download() as download:
             a.locator('#export').click()
         exported = Path(download.value.path()).read_text()

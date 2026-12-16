@@ -49,6 +49,7 @@
     // Extend this list when an integration needs another shipped resource.
     const PROJECT_PATHS = Object.freeze([
         'index.html', 'js/app.js', 'js/main.js', 'js/utils/logger.js',
+        'learn/atlas.css', 'learn/atlas-mark.svg', 'learn/westminster.svg', 'js/private/atlasShell.js',
         'learn/daily.html', 'learn/daily.js', 'learn/daily.css', 'learn/sample.js',
         'learn/index.html', 'learn/notebook.js', 'learn/analysis.js', 'learn/sentenceTools.js', 'learn/style.css',
         'js/private/store.js', 'js/private/cloudSync.js',

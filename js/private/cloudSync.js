@@ -18,7 +18,7 @@
     async function api(path, payload, options = {}) {
         const controller = new AbortController();
         requests.add(controller);
-        const timeout = setTimeout(() => controller.abort(), Math.min(path === '/api/analysis' ? 100000 : 60000, Number(options.timeoutMs) || 15000));
+        const timeout = setTimeout(() => controller.abort(), Math.min(path.startsWith('/api/daily/') ? 125000 : path === '/api/analysis' ? 100000 : 60000, Number(options.timeoutMs) || 15000));
         try {
             const response = await fetch(path, { credentials: 'same-origin', cache: 'no-store', signal: controller.signal,
                 method: payload === undefined ? 'GET' : 'POST',
@@ -187,7 +187,8 @@
             const link = document.createElement('a'); link.href = '/learn/index.html'; link.textContent = '学习笔记与复习';
             const label = document.createElement('span'); label.dataset.atlasStatus = ''; label.textContent = status;
             const button = document.createElement('button'); button.type = 'button'; button.textContent = '同步'; button.onclick = () => sync().catch(() => {});
-            bar.append(link, label, button); document.body.prepend(bar);
+            const daily = document.createElement('a'); daily.href = '/learn/daily.html'; daily.textContent = '每日学习';
+            bar.append(daily, link, label, button); document.body.prepend(bar);
         }
         if (global.AppData) AppData.ready.then(() => {
             AppData.backups.onDataCommitted(() => schedule(1200));

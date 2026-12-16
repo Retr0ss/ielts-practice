@@ -29,3 +29,8 @@
 #word-dialog .dictionary-heading{font-size:1rem;margin:16px 0 5px}
 #word-dialog .actions{position:sticky;bottom:0;background:var(--paper);padding:10px 0}
 #word-meaning,#dictionary-result{white-space:pre-wrap;overflow-wrap:anywhere}
+
+.sense-groups{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin:14px 0;font-size:.92rem;overflow-wrap:anywhere;line-height:1.55}
+.sense-groups dt,.sense-groups dd{margin:0;border-top:1px solid var(--line);padding:7px 5px}
+.sense-groups dd{color:var(--accent)}
+.notebook-header .actions{margin-top:0;flex-shrink:0}

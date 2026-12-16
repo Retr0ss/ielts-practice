@@ -1,4 +1,6 @@
 import { createAnalysisService } from './analysis/service.mjs';
+import { createDailyService } from './analysis/daily.mjs';
+const dailyService = createDailyService();
 const analysisService = createAnalysisService();
 const encoder = new TextEncoder();
 const COOKIE = '__Host-atlas';
@@ -153,12 +155,22 @@ async function route(request, env) {
     const session = await sessionFor(request, env);
     if (!session) {
         if (url.pathname.startsWith('/api/')) return json({ error: '请先登录' }, 401);
+        if (request.method === 'GET' && url.pathname === '/learn/daily.html') {
+            return Response.redirect(`${url.origin}/learn/login.html?next=daily`, 303);
+        }
         if (request.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html' || url.pathname === '/learn/' || url.pathname === '/learn/index.html')) {
             return Response.redirect(`${url.origin}/learn/login.html`, 303);
         }
         return json({ error: '请先登录' }, 401);
     }
     if (!['GET', 'HEAD'].includes(request.method)) sameOrigin(request);
+    if (url.pathname === '/api/daily' && request.method === 'GET') return json(await dailyService.status(env,url.searchParams.get('day')));
+    if (request.method === 'POST' && ['/api/daily/lesson','/api/daily/review'].includes(url.pathname)) {
+        return json(await dailyService.generate(env,await body(request),url.pathname.split('/').pop()));
+    }
+    if (request.method === 'POST' && ['/api/daily/save','/api/daily/quiz'].includes(url.pathname)) {
+        return json(await dailyService.save(env,await body(request),url.pathname.endsWith('/quiz')));
+    }
     if (url.pathname === '/api/analysis/config' && request.method === 'GET') return json(await analysisService.settings(env));
     if (url.pathname === '/api/analysis/status' && request.method === 'GET') return json(await analysisService.status(env,url.searchParams.get('id')));
     if (url.pathname === '/api/analysis/check' && request.method === 'POST') return json(await analysisService.check(env,await body(request)));

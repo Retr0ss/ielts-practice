@@ -110,7 +110,12 @@
         const original=match[2], tokens=original.match(wordPattern)||[];
         if (!words.length || words.length!==tokens.length || words.some((item,i)=>item.word!==tokens[i])) return null;
         const translation=lines[index+1].slice('译文 · '.length);
-        return {number:match[1],original,translation,words,end:j};
+        const phrases=[];
+        while(lines[j]?.startsWith('意群 · ')) {
+            const [text,translation]=lines[j++].slice('意群 · '.length).split('｜');
+            if (text && translation) phrases.push({text,translation});
+        }
+        return {number:match[1],original,translation,words,phrases,end:j};
     }
     function contextFor(source,analysis) {
         const lines=String(analysis||'').split('\n');
@@ -146,7 +151,13 @@
             button.onclick=()=>lookup(item.word,{...item,translation:group.translation});
             grid.append(button);
         }
-        card.append(header,english,element('p',group.translation,'aligned-translation'),grid);
+        card.append(header,english,element('p',group.translation,'aligned-translation'));
+        if (group.phrases?.length) {
+            const pairs=element('dl',undefined,'sense-groups');
+            for (const phrase of group.phrases) pairs.append(element('dt',phrase.text),element('dd',phrase.translation));
+            card.append(pairs);
+        }
+        card.append(grid);
         return card;
     }
     async function lookup(word, context) {
@@ -234,7 +245,8 @@
     stopButton.onclick = ()=>stop('朗读已停止。');
     window.addEventListener('pagehide',()=>{stop('朗读已停止。');lookupEpoch+=1;if(dialog.open)dialog.close();});
     document.addEventListener('visibilitychange',()=>{if(document.hidden)stop('朗读已停止。');});
-    window.AtlasSentenceTools = Object.freeze({render,stop,speak,dictionaryText,updateSource});
+    window.AtlasSentenceTools = Object.freeze({render,stop,speak,lookup,alignedCard,dictionaryText,updateSource,supported});
+    if (!document.querySelector('#note-text')) return;
     const source = document.querySelector('#note-text');
     const analysis = document.querySelector('#note-analysis');
     const analysisStudy = document.querySelector('#analysis-study');

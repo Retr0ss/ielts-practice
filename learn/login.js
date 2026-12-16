@@ -11,7 +11,7 @@ document.querySelector('#login-form').addEventListener('submit', async event => 
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || '登录失败');
         document.querySelector('#access-code').value = '';
-        location.replace('/learn/index.html');
+        location.replace(new URLSearchParams(location.search).get('next')==='daily' ? '/learn/daily.html' : '/learn/index.html');
     } catch (error) { status.textContent = error.message; }
     finally { button.disabled = false; }
 });

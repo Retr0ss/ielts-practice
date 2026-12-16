@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>每日学习 · IELTS Atlas</title>
+<link rel="stylesheet" href="/learn/style.css">
+<link rel="stylesheet" href="/learn/daily.css">
+<script src="/js/bundles/core-foundation.bundle.js" defer></script>
+<script src="/js/runtime/dictionaryLoader.js" defer></script>
+<script src="/js/private/store.js" defer></script>
+<script src="/js/private/cloudSync.js" defer></script>
+<script src="/learn/sentenceTools.js" defer></script>
+<script src="/learn/sample.js" defer></script>
+<script src="/learn/daily.js" defer></script>
+</head>
+<body>
+<div class="daily-shell">
+<header class="mast"><a href="/learn/daily.html" class="brand"><svg width="27" height="27" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="14" cy="14" r="12"/><ellipse cx="14" cy="14" rx="6" ry="12"/><path d="M2 14h24M5 6q9 5 18 0M5 22q9-5 18 0"/></svg>IELTS Atlas</a>
+<nav><a href="/learn/index.html">学习笔记</a><a href="/index.html">真题练习 ↗</a></nav></header>
+<main>
+<section id="home">
+<div class="cover">
+<div class="cover-copy"><div class="dateline"><span id="date">今日</span> · 北京时间</div>
+<h1>每日学习</h1><p>用一篇短文，学会把新词写进自己的句子里。</p>
+<div class="facts">约 20 分钟　/　4 道阅读题　/　1 段写作</div></div>
+<svg viewBox="0 0 580 278" preserveAspectRatio="xMaxYMax slice" aria-hidden="true" class="landscape">
+<defs><linearGradient id="mist" x2="0" y2="1"><stop stop-color="#e4ede2"/><stop offset="1" stop-color="#f6e6bf"/></linearGradient><linearGradient id="edge"><stop stop-color="#e4ede2"/><stop offset=".39" stop-color="#e4ede2" stop-opacity="0"/></linearGradient></defs>
+<path fill="url(#mist)" d="M0 0h580v278H0z"/><circle cx="394" cy="106" r="61" fill="#efaf61"/>
+<path d="M0 163 Q129 102 236 137T436 132T580 101V278H0" fill="#b2cbb6"/>
+<path d="M80 195Q164 117 275 169T485 162T580 127V278H80" fill="#79a88e"/>
+<path d="M0 206Q260 174 580 220V278H0" fill="#cbded2"/>
+<path d="M217 222h108m50 8h73m-198 10h141m-81 14h46" stroke="#fff9df" stroke-width="3" stroke-linecap="round"/>
+<path fill="#386f5e" d="M90 160C140 156 220 207 290 215Q179 220 52 244ZM580 159Q512 182 429 194L580 227Z"/>
+<g fill="none" stroke="#326454" stroke-width="2.6" stroke-linecap="round"><path d="M249 77q10 0 15 9q2-10 15-13M290 58q7-1 12 5q2-8 11-10M308 90q6 0 10 6q3-8 10-9"/></g>
+<path fill="#224e44" d="M486 224l20-48h-10l14-29h-8l17-40l16 40h-7l14 29h-10l20 48zm38 4l25-59h-12l20-42h-10l22-56l18 58v103z"/>
+<path d="M0 274Q156 197 243 250L323 278H0M383 278Q471 218 580 208V278Z" fill="#23574d"/>
+<path fill="url(#edge)" d="M0 0h580v278H0z"/>
+</svg></div>
+<div class="dashboard">
+<section class="panel generate"><p class="eyebrow">01　/　TODAY</p><h2>今天想练哪些词？</h2>
+<div id="ready" hidden></div>
+<div id="setup">
+<form id="create">
+<label for="targets">目标词 <span class="muted">选填 · 最多 12 个英文单词</span></label>
+<textarea id="targets" rows="2" maxlength="400" placeholder="如 habitat, adapt, decline&#10;留空让 Gemini 选词"></textarea>
+<button type="button" class="link" id="pick">＋ 从待复习笔记选词</button>
+<div id="suggestions"></div>
+<p class="muted" id="availability">正在读取今日课程…</p>
+<div class="actions"><button id="generate" disabled>生成今日精读 →</button><button id="demo" type="button" class="secondary">免费体验课</button></div>
+</form>
+</div>
+</section>
+<aside class="panel"><p class="eyebrow">02　/　REVIEW</p><h2>学习记录</h2><div id="history"></div></aside>
+</div>
+</section>
+<section id="reader" hidden>
+<div class="lesson-bar"><button class="link" id="back">← 每日学习</button><span id="record-state"></span>
+<button id="export" class="link">导出本课</button></div>
+<section class="lesson-title"><p id="category" class="eyebrow"></p><h1 lang="en" id="title"></h1><p id="intro"></p></section>
+<nav class="steps" aria-label="学习环节"><button data-step="0">01 词卡</button><button data-step="1">02 精读</button><button data-step="2">03 答题</button><button data-step="3">04 写作</button></nav>
+<div class="tools"><span id="speech-status" role="status">点击英文单词查义</span><button id="speech-stop" class="link" disabled>停止朗读</button><button id="save" class="link">保存进度</button></div>
+<div id="stage"></div>
+</section>
+<p id="notice" role="status" aria-live="polite" hidden></p>
+</main>
+<footer><span>IELTS Atlas　/　私人学习</span><span data-atlas-status>正在连接…</span></footer>
+</div>
+<dialog id="word-dialog" aria-labelledby="word-title"><h2 id="word-title"></h2><section id="word-context" hidden></section><p id="word-phonetic" class="muted"></p><h3 class="dictionary-heading">词典释义</h3><p id="word-meaning" role="status" aria-live="polite"></p><p id="word-source" class="muted"></p><div class="actions"><button id="word-speak" type="button" aria-pressed="false">单词发音</button><button id="word-close" type="button" class="secondary" autofocus>关闭</button></div></dialog></body></html>

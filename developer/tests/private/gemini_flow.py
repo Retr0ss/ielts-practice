@@ -23,10 +23,10 @@ low｜low｜形容词｜低｜此处描述价格
 补充与不确定之处
 <img src=x onerror="window.__injected=true">"""
 config = {'enabled': True, 'defaultProvider': 'gemini', 'providers': [
-    {'id': 'gemini', 'label': 'Gemini', 'model': 'gemini-3.5-flash-lite', 'enabled': True}
+    {'id': 'gemini', 'label': 'Gemini', 'model': 'gemini-4-neon', 'enabled': True}
 ], 'usage': {'remaining': 100, 'dailyLimit': 100}}
 result = {'status': 'complete', 'analysis': analysis,
-          'metadata': {'provider': 'gemini', 'model': 'gemini-3.5-flash-lite',
+          'metadata': {'provider': 'gemini', 'model': 'gemini-4-neon',
                        'generatedAt': '2026-12-15T01:00:00Z'},
           'usage': {'remaining': 99, 'dailyLimit': 100}}
 requests = []

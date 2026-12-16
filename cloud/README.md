@@ -142,7 +142,7 @@ Worker 只向 Google 官方 [Interactions API](https://ai.google.dev/gemini-api/
 | `AI_BASE_URL` | `https://api.deepseek.com` | 仅 DeepSeek 路径使用的兼容 Chat Completions HTTPS 基础地址；不要填完整 `/chat/completions` 路径 |
 | `AI_JSON_MODE` | 开启 | 仅 DeepSeek 兼容服务不支持 JSON 模式时设 `off`，不影响其他服务 |
 | `AI_PROVIDER` | 自动选择 | `gemini`、`deepseek` 或 `openai`，指定网页默认选项。未设置时按此顺序选用有密钥的服务 |
-| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | 使用支持 Interactions、结构化输出和 low 思考级别的 Gemini 模型 ID |
+| `GEMINI_MODEL` | `gemini-4-neon` | 默认 Neon 需要[付费层](https://ai.google.dev/gemini-api/docs/pricing#gemini-4-neon)。可改用支持 Interactions、结构化输出和 low 思考级别的 Gemini 模型 ID |
 | `OPENAI_MODEL` | `gpt-5.4-mini` | 支持 Responses 和严格结构化输出的 OpenAI 模型 ID |
 
 未配置密钥或模型失败时，保留原文及已有解析，手动笔记与同步继续可用。模型结果按纯文本展示，不能执行返回的 HTML。模型可能误解语法或词义，请核对后保存。自动解析目前只在网页主动触发；iOS 快捷指令仍只收集原文。

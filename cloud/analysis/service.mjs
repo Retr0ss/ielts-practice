@@ -79,7 +79,7 @@ export function configuration(env, provider = defaultProvider(env)) {
         endpoint = url.href.replace(/\/$/, '') + (gemini ? '/interactions' : openai ? '/responses' : '/chat/completions');
     } catch (_) { /* Missing/invalid configuration disables generation only. */ }
     const configuredModel = gemini ? env.GEMINI_MODEL : openai ? env.OPENAI_MODEL : env.AI_MODEL;
-    const model = typeof configuredModel === 'string' ? configuredModel.trim() : gemini ? 'gemini-3.5-flash-lite' : openai ? 'gpt-5.4-mini' : 'deepseek-flash';
+    const model = typeof configuredModel === 'string' ? configuredModel.trim() : gemini ? 'gemini-4-neon' : openai ? 'gpt-5.4-mini' : 'deepseek-flash';
     const credential = gemini ? env.GEMINI_API_KEY : openai ? env.OPENAI_API_KEY : env.DEEPSEEK_API_KEY;
     const key = typeof credential === 'string' ? credential.trim() : '';
     const keyValid = /^[\x21-\x7e]{1,4096}$/.test(key);

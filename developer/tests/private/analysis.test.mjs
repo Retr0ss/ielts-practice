@@ -344,16 +344,16 @@ test('Gemini is preferred when configured, authenticates only to Google, and kee
         assert.equal(options.headers['x-goog-api-key'],env.GEMINI_API_KEY);
         assert.equal(options.redirect,'manual');
         if(options.method==='GET'){
-            assert.equal(url,'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite');
+            assert.equal(url,'https://generativelanguage.googleapis.com/v1beta/models/gemini-4-neon');
             assert.equal(options.body,undefined);
-            return Response.json({name:'models/gemini-3.5-flash-lite'});
+            return Response.json({name:'models/gemini-4-neon'});
         }
         calls++;
         assert.equal(url,'https://generativelanguage.googleapis.com/v1beta/interactions');
         assert.equal(options.headers['Api-Revision'],'2026-05-20');
         const body=JSON.parse(options.body);
         assert.equal(body.store,false);
-        assert.equal(body.model,'gemini-3.5-flash-lite');
+        assert.equal(body.model,'gemini-4-neon');
         assert.equal(body.response_format.mime_type,'application/json');
         assert.ok(body.response_format.schema.required.includes('sentences'));
         assert.deepEqual(JSON.parse(body.input).tokens,['They','produce','produce']);
@@ -363,6 +363,9 @@ test('Gemini is preferred when configured, authenticates only to Google, and kee
     try {
         const config=await service.settings(env);
         assert.equal(config.defaultProvider,'gemini');
+        assert.equal(config.providers.find(p=>p.id==='gemini').model,'gemini-4-neon');
+        const override=await service.settings({...env,GEMINI_MODEL:'gemini-3.5-flash-lite'});
+        assert.equal(override.providers.find(p=>p.id==='gemini').model,'gemini-3.5-flash-lite');
         assert.equal((await service.settings({...env,AI_PROVIDER:'openai'})).defaultProvider,'openai');
         assert.ok(!JSON.stringify(config).includes('fake-'));
         assert.equal((await service.check(env,{})).ok,true);

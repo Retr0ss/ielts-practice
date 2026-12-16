@@ -44,7 +44,7 @@ test('workerd supports authenticated model checks and generation while rejecting
                 assert.equal(request.headers.get('Authorization'),null);
                 requests.push({url:url.href,method:request.method});
                 if (redirect) return new RuntimeResponse(null,{status:307,headers:{Location:'https://untrusted.test/do-not-follow'}});
-                if (request.method==='GET') return RuntimeResponse.json({name:'models/gemini-3.5-flash-lite'});
+                if (request.method==='GET') return RuntimeResponse.json({name:'models/gemini-4-neon'});
                 assert.equal(url.pathname,'/v1beta/interactions');
                 const body=await request.json();
                 assert.equal(body.store,false);

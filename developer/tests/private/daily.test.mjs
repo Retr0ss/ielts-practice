@@ -58,7 +58,7 @@ test('one generation, locked server score, partial save, conflict handling, draf
         assert.equal(url,'https://generativelanguage.googleapis.com/v1beta/interactions');
         assert.equal(opts.redirect,'manual');assert.equal(opts.headers['x-goog-api-key'],env.GEMINI_API_KEY);
         const body=JSON.parse(opts.body);
-        assert.equal(body.model,'gemini-3.5-flash-lite');assert.equal(body.store,false);
+        assert.equal(body.model,'gemini-4-neon');assert.equal(body.store,false);
         assert.ok(!opts.body.includes('test-only-google-key'));
         if(calls===1) {assert.match(body.input,/absorb/);return output(rawLesson());}
         assert.match(body.input,/We should/);assert.ok(!body.input.includes(sample.sentences[0].text));return output(review);

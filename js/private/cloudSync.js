@@ -177,7 +177,11 @@
         schedule(0);
     }
     global.AtlasPrivate = Object.freeze({ store, api, sync, resolveConflict, getStatus: () => status,
-        async saveNote(note) { await store.local('note', note.id, note); announce('已保存到本机，等待同步'); schedule(); },
+        async saveNote(note, expectedOperation) {
+            const saved = await store.local('note', note.id, note, undefined, expectedOperation);
+            if (!saved) throw new Error('笔记刚刚更新，请重试。');
+            announce('已保存到本机，等待同步'); schedule();
+        },
         async deleteNote(id) { await store.local('note', id, null); schedule(); }
     });
     function init() {

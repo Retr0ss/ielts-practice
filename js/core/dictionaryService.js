@@ -260,6 +260,7 @@
             phonetic: entry.phonetic,
             pos: entry.pos,
             example: entry.example || '',
+            exchange: entry.exchange || '',
             tags: Array.isArray(entry.tags) ? entry.tags.slice() : [],
             rank: entry.rank ? { ...entry.rank } : {}
         };

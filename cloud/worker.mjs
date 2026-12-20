@@ -156,11 +156,12 @@ async function route(request, env) {
     // Preserve the requested destination across login without accepting arbitrary URLs.
     const main = url.pathname === '/' || url.pathname === '/index.html';
     const notebook = url.pathname === '/learn/' || url.pathname === '/learn/index.html';
+    const cards = url.pathname === '/learn/cards.html';
     const daily = url.pathname === '/learn/daily.html';
     if (!session) {
-        if (request.method === 'GET' && (main || notebook || daily)) {
+        if (request.method === 'GET' && (main || notebook || daily || cards)) {
             const view = url.searchParams.get('view');
-            const next = daily ? 'daily' : notebook ? 'notes'
+            const next = cards ? 'cards' : daily ? 'daily' : notebook ? 'notes'
                 : ['browse','practice','more','settings'].includes(view) ? view : '';
             return Response.redirect(url.origin+'/learn/login.html'+(next ? '?next='+next : ''),303);
         }
@@ -208,8 +209,10 @@ async function route(request, env) {
         const headers = new Headers(result.headers);
         for (const name of ['content-length', 'content-encoding', 'etag']) headers.delete(name);
         const tagged = html.replace(/<head>/i, '<head><meta name="atlas-private" content="1">');
-        const shell = '<link rel="stylesheet" href="/learn/atlas.css"><script src="/js/private/atlasShell.js" defer></script>';
-        return new Response(main || notebook || daily ? tagged.replace(/<\/head>/i, shell+'</head>') : tagged,
+        const shell = '<link rel="stylesheet" href="/learn/atlas.css"><link rel="stylesheet" href="/learn/cards.css">' +
+            (main ? '<script src="/learn/cardData.js" defer></script><script src="/learn/wordStudy.js" defer></script><script src="/learn/wordSheet.js" defer></script><script src="/js/runtime/dictionaryLoader.js" defer></script><script src="/learn/sentenceTools.js" defer></script>' : '') +
+            '<script src="/js/private/atlasShell.js" defer></script>';
+        return new Response(main || notebook || daily || cards ? tagged.replace(/<\/head>/i, shell+'</head>') : tagged,
             { status:result.status,headers });
     }
     return result;

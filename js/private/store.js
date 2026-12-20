@@ -39,11 +39,14 @@
             };
         });
     }
-    function local(kind, id, data, localHash) {
-        return change(kind + ':' + id, previous => ({ ...previous, key: kind + ':' + id, kind, id, data,
-            deleted: data === null, dirty: true, version: previous?.version || 0,
-            localHash: localHash === undefined ? previous?.localHash : localHash,
-            operationId: crypto.randomUUID(), conflict: previous?.conflict || null }));
+    function local(kind, id, data, localHash, expectedOperation) {
+        return change(kind + ':' + id, previous => {
+            if (expectedOperation && previous?.operationId !== expectedOperation) return null;
+            return { ...previous, key: kind + ':' + id, kind, id, data,
+                deleted: data === null, dirty: true, version: previous?.version || 0,
+                localHash: localHash === undefined ? previous?.localHash : localHash,
+                operationId: crypto.randomUUID(), conflict: previous?.conflict || null };
+        });
     }
     global.AtlasPrivateStore = Object.freeze({ stable, get, list, change, local,
         meta: key => transaction('meta', 'readonly', (store, done) => { store.get(key).onsuccess = event => done(event.target.result); }),

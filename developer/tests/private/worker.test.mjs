@@ -55,7 +55,7 @@ test('private assets, CSRF, session logout, configuration failure and rotation',
         }
         for (const [path, suffix] of [
             ['/', ''], ['/index.html', ''], ['/learn/index.html', '?next=notes'],
-            ['/learn/daily.html', '?next=daily'], ['/index.html?view=more', '?next=more'],
+            ['/learn/daily.html', '?next=daily'], ['/learn/cards.html','?next=cards'], ['/index.html?view=more', '?next=more'],
             ['/?view=browse', '?next=browse'], ['/?view=//other.test', '']
         ]) {
             const redirect = await request(path);
@@ -63,6 +63,7 @@ test('private assets, CSRF, session logout, configuration failure and rotation',
             assert.equal(redirect.headers.get('Location'), 'https://atlas.test/learn/login.html' + suffix);
         }
         assert.equal((await request('/js/private/atlasShell.js')).status, 401);
+        assert.equal((await request('/learn/readingExamples.json')).status, 401);
         assert.equal((await request('/learn/login.html')).status, 200);
         assert.equal((await request('/api/login', { method: 'POST', payload: { accessCode }, origin: 'https://other.test' })).status, 403);
         assert.equal((await request('/api/login', { method: 'POST', payload: { accessCode: 'wrong' } })).status, 401);
@@ -74,7 +75,7 @@ test('private assets, CSRF, session logout, configuration failure and rotation',
             const redirect = await request(path, { cookie });
             assert.equal(redirect.headers.get('Location'), 'https://atlas.test'+path+'index.html');
         }
-        for (const path of ['/index.html','/learn/index.html','/learn/daily.html']) {
+        for (const path of ['/index.html','/learn/index.html','/learn/daily.html','/learn/cards.html']) {
             const page = await request(path, { cookie });
             assert.equal(page.status, 200);
             const html = await page.text();

@@ -2942,7 +2942,7 @@
                                 </section>
                                 <section class="vocab-side-panel__section">
                                     <h3>例句</h3>
-                                    <p data-field="example" class="vocab-side-panel__example">暂无例句</p>
+                                    <div data-field="example" class="vocab-side-panel__example">暂无例句</div>
                                 </section>
                                 <section class="vocab-side-panel__section vocab-side-panel__meta">
                                     <h3>来源与标签</h3>
@@ -3304,6 +3304,7 @@
         }
         if (!state.keyboardHandler) {
             state.keyboardHandler = (event) => {
+                if (document.getElementById('word-dialog')?.open) return;
                 if (event.code === 'Tab' || event.key === 'Tab') {
                     if (isListModalOpen()) {
                         trapModalFocus(event, state.elements.listDialog);
@@ -3944,6 +3945,7 @@
         }
         meaning.textContent = word.meaning || '—';
         example.textContent = word.example || '暂无例句';
+        window.AtlasWordSheet?.attachExample(example, word);
         meta.textContent = word.source || '内置 IELTS 核心词表';
         if (noteInput) {
             noteInput.value = word.note || '';
@@ -4848,6 +4850,8 @@
                     </div>
                 </div>
             `;
+            // The private edition offers the same word sheet as the notebook.
+            window.AtlasWordSheet?.attachVocabulary(card, word);
             return;
         }
         if (session.stage === 'spelling') {

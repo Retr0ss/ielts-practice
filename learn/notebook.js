@@ -123,7 +123,8 @@
             // An editor may stay open while another device changes this note.
             // Preserve the draft as a separate note instead of losing either edit.
             const changed = previous && editedAt && (previous.data?.updatedAt !== editedAt || previous.operationId !== editorOperation);
-            const note = { id: changed ? crypto.randomUUID() : id, text, analysis: $('#note-analysis').value,
+            const sameTerm = previous?.data?.text === text && $('#note-category').value==='vocabulary';
+            const note = { ...(!changed && sameTerm && previous.data.card ? {card:previous.data.card} : {}), id: changed ? crypto.randomUUID() : id, text, analysis: $('#note-analysis').value,
                 source: $('#note-source').value.trim(), category: $('#note-category').value,
                 createdAt: changed ? now : previous?.data?.createdAt || now, updatedAt: now,
                 status: previous?.data?.status || 'review' };
@@ -204,6 +205,7 @@
         try { await app.api('/api/logout', {}); location.replace('/learn/login.html'); }
         catch (error) { tell(error.message); }
     };
+    window.addEventListener('atlas-cards-updated', () => render().catch(error => tell(error.message)));
     window.addEventListener('atlas-private-updated', () => render().catch(error => tell(error.message)));
     // This entry uses the shared diagnostic collector, but does not start the
     // legacy ExamSystemApp that normally calls markReady(). Complete our own

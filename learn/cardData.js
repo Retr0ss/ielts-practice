@@ -1,0 +1,60 @@
+// Original bilingual starter cards. Additional examples come from the user's
+// notes, the bundled IELTS list and explicit requests for Gemini examples.
+(() => {
+    const cards = {
+        selfish: ['adj. 自私的，只顾自己的','self（自己）＋ -ish（形容词后缀）。比较 selfless（无私的）。',
+            ['It would be selfish to keep the whole garden for just one family.','把整个花园留给一家人独享会很自私。'],
+            ["I know you need a break. That doesn’t make you selfish.",'我知道你需要休息，这并不说明你自私。'],
+            ['A selfish decision can affect the whole community.','一个自私的决定可能影响整个社区。']],
+        whole: ['adj. 整个的，完整的　n. 整体','the whole 后接单数名词。as a whole 表示从整体看。',
+            ['The whole city was covered in snow.','整座城市都被白雪覆盖了。'],
+            ['The policy benefits society as a whole.','这项政策让整个社会受益。']],
+        know: ['v. 知道，了解，认识，会','know 强调了解的状态，find out 强调得知的过程。',
+            ['I know how to get to the library.','我知道怎么去图书馆。'],
+            ['Do you know anyone who lives nearby?','你认识住在附近的人吗？']],
+        access: ['n. 使用权，通道　v. 访问，获取','作名词常用 have access to，作动词可直接接宾语。',
+            ['All students should have access to a quiet study space.','所有学生都应该有机会使用安静的自习空间。'],
+            ['Readers can access the archive online.','读者可以在线查阅档案。']],
+        benefit: ['n. 好处，益处　v. 受益，有益于','benefit from 表示从中受益，benefit others 表示造福他人。',
+            ['Young children benefit from regular exercise.','经常锻炼对幼儿有益。'],
+            ['One benefit of cycling is better air quality.','骑车出行的好处之一是能改善空气质量。']],
+        evidence: ['n. 证据，依据','通常不可数。一条证据用 a piece of evidence。',
+            ['There is little evidence to support this claim.','几乎没有证据支持这一说法。'],
+            ['The team found a key piece of evidence.','团队找到了一条关键证据。']],
+        maintain: ['v. 保持，维护，坚持认为','maintain a balance 保持平衡。名词形式是 maintenance。',
+            ['It takes time to maintain a public garden.','维护公共花园需要时间。'],
+            ['How do you maintain a balance between study and work?','你怎样平衡学习和工作？']],
+        decline: ['n. 下降，衰退　v. 减少，婉拒','注意区分 decline by（降了多少）和 decline to（降到多少）。',
+            ['The chart shows a steady decline in sales.','图表显示销售额持续下降。'],
+            ['She had to decline the invitation.','她不得不婉拒邀请。']],
+        adapt: ['v. 适应，改编','adapt to 后跟名词或动名词。注意区别 adopt（采纳，收养）。',
+            ['Plants adapt to changes in temperature.','植物会适应温度的变化。'],
+            ['Teachers can adapt the course for younger students.','教师可以为低龄学生调整课程。']],
+        impact: ['n. 影响，冲击　v. 影响','have an impact on 表示对……产生影响。',
+            ['Noise can have an impact on sleep.','噪声会影响睡眠。'],
+            ['The report examines the environmental impact of tourism.','这份报告研究了旅游业对环境的影响。']]
+    };
+    const phrases = {
+        'the whole':'整个，全部的（强调完整范围）','as a whole':'作为一个整体，总体来看','on the whole':'总的来说',
+        'the whole world':'全世界','i know':'我知道，我明白','you know':'你知道，你看（口语中也可作插入语）',
+        'i know how to':'我知道怎样……','how to':'如何，怎样','do you know':'你知道吗，你认识吗',
+        'a break':'休息片刻','keep in mind':'记住，牢记','as well as':'以及，和……一样',
+        'access to':'接触或使用……的机会','have access to':'能使用，有权获得','benefit from':'从……中受益',
+        'a piece of':'一件，一条','a piece of evidence':'一条证据','there is':'有，存在',
+        'air quality':'空气质量','maintain a balance':'保持平衡','decline in':'……的下降','a steady decline':'持续下降',
+        'adapt to':'适应','changes in':'……方面的变化','have an impact on':'对……产生影响','impact on':'对……的影响',
+        'take into account':'把……考虑在内','in terms of':'就……而言','in order to':'为了',
+        'in contrast to':'与……相比','in addition to':'除……之外（还有）','according to':'根据，按照',
+        'play a role in':'在……中发挥作用','lead to':'导致，通向','result in':'造成，导致','result from':'起因于',
+        'due to':'由于','because of':'因为','as a result':'因此，结果','as a result of':'由于',
+        'a number of':'一些，若干','the number of':'……的数量','a great deal of':'大量的','a range of':'一系列',
+        'more and more':'越来越多','rather than':'而非，而不是','a lack of':'缺少','lack of':'缺乏',
+        'public policy':'公共政策','public transport':'公共交通','climate change':'气候变化','for example':'例如',
+        'in the long run':'从长远来看','look forward to':'期待，盼望','take part in':'参加','pay attention to':'注意',
+        'look after':'照顾，照料','look up':'查阅，抬头看','give up':'放弃','pick up':'拿起，接人，学会',
+        'take off':'起飞，脱下','carry out':'执行，开展','find out':'弄清，查明','deal with':'处理，应对',
+        'a lot of':'许多，大量','one of':'……之一','used to':'过去常常','be used to':'习惯于，或被用来',
+        'be able to':'能够','on the other hand':'另一方面','at the same time':'与此同时','in fact':'事实上'
+    };
+    window.AtlasCardData = Object.freeze({cards, phrases});
+})();

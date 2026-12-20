@@ -63,6 +63,11 @@ with sync_playwright() as p:
             page.wait_for_function('window.app?.isInitialized')
             page.locator('.atlas-shortcuts button').filter(has_text=label).click()
             page.locator(selector).first.wait_for(state='visible')
+            if label=='单词背诵':
+                page.locator('#vocab-view [data-action=reveal-meaning]').first.click()
+                page.locator('.vocab-side-panel .wc-token').first.click()
+                expect(page.locator('#word-dialog #word-source')).not_to_be_empty(timeout=12000)
+                page.locator('#word-close').click()
         assert not errors, errors
         print('PASS: root login, mobile and desktop controls, P1 exam, daily, notes, records, settings, tools and suite.')
     finally:

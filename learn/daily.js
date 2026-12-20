@@ -175,7 +175,13 @@
             const audio=button('听发音',()=>tools.speak(w.word,audio),'link');
             audio.disabled=!tools.supported;
             top.append(flip,audio); card.append(top);
-            if(revealed.has(w.word)) card.append(node('p',w.meaning,'sense'),node('p',w.usage,'word-hint'));
+            if(revealed.has(w.word)) {
+                const sentence=current.lesson.sentences.find(s=>s.text.toLowerCase().split(/[^a-z]+/).includes(w.word.toLowerCase()));
+                const context={...w,lemma:w.word,translation:sentence?.zh};
+                const ref={sentence:sentence?.text,translation:sentence?.zh};
+                card.append(node('p',w.meaning,'sense'),node('p',w.usage,'word-hint'),
+                    button('查看例句与收藏',()=>tools.lookup(w.word,context,ref,true),'link'));
+            }
             else card.append(button('回忆词义，点此揭晓',()=>flip.click(),'link'));
             grid.append(card);
         }
@@ -227,8 +233,10 @@
         list.forEach((s,i)=>{
             if(!i||s.paragraph!==list[i-1].paragraph){ p=node('p'); p.lang='en'; article.append(p); }
             const row=node('span');
-            for(const item of group(s,i).words) {
-                const b=button(item.raw,()=>tools.lookup(item.word,item),'sentence-word'+(item.target?' target':''));
+            const aligned=group(s,i);
+            const links=window.AtlasWordStudy.ranges(s.text,aligned.phrases);
+            for(const [position,item] of aligned.words.entries()) {
+                const b=button(item.raw,()=>tools.lookup(item.word,item,{sentence:s.text,translation:s.zh,links:links[position]}),'sentence-word'+(item.target?' target':''));
                 row.append(b,' ');
             }
             const translate=button('译',()=>show(i,true),'translate');

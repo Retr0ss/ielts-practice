@@ -1,16 +1,16 @@
 (function () {
     'use strict';
+    const sheet=window.AtlasWordSheet;
+    const study=window.AtlasWordStudy;
+    if (!sheet) return;
     const dialog = document.querySelector('#word-dialog');
-    if (!dialog) return;
-    const speechStatus = document.querySelector('#speech-status');
-    const stopButton = document.querySelector('#speech-stop');
-    const wordAudio = document.querySelector('#word-speak');
+    const speechStatus = document.querySelector('#speech-status') || document.createElement('span');
+    const stopButton = document.querySelector('#speech-stop') || document.createElement('button');
+    const lookup=sheet.lookup;
     const supported = Boolean(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === 'function');
     let utterance = null;
     let activeButton = null;
     let speechEpoch = 0;
-    let lookupEpoch = 0;
-    let selectedWord = '';
     const element = (tag, text, className) => {
         const node = document.createElement(tag);
         if (text !== undefined) node.textContent = text;
@@ -74,8 +74,20 @@
         ['may might','情态动词 · 可能，或许，可以。表示不确定性或许可。']
     ]) for (const form of forms.split(' ')) basics.set(form,explanation);
 
+    for(const [forms,description] of [
+        ["don't doesn't didn't","do / does / did + not 的缩写，表示否定。"],
+        ["isn't aren't wasn't weren't","be + not 的缩写，表示否定。"],
+        ["can't cannot couldn't","can / could + not，不能、不会或不可能。"],
+        ["won't wouldn't","will / would + not，表示不会或不愿意。"],
+        ["haven't hasn't hadn't","have / has / had + not，表示没有或尚未。"],
+        ["shouldn't mustn't","should / must + not，表示不应该或禁止。"],
+        ["it's he's she's that's there's","可以是 is 或 has 的缩写，需结合后面的词判断。"],
+        ["i'm","I am 的缩写，表示我是、我正在或我处于某种状态。"],
+        ["you're we're they're","you / we / they + are 的缩写。"],
+        ["i've you've we've they've","人称代词与 have 的缩写，常用于现在完成时。"]
+    ]) for(const form of forms.split(' ')) basics.set(form,description);
     function dictionaryText(result,word) {
-        const fallback = basics.get(word.toLowerCase());
+        const fallback = basics.get(study.clean(word));
         const entries = result.found ? result.parts || [result] : [];
         const lines = entries.map(entry => {
             const heading = [entry.term,entry.pos].filter(Boolean).join(' · ');
@@ -129,7 +141,11 @@
         }
         const normalize = value=>value.trim().replace(/\s+/g,' ').replace(/([.!?。？！]) /g,'$1');
         if (normalize(groups.map(group=>group.original).join(' '))!==normalize(source)) return [];
-        return groups.flatMap(group=>group.words.map(item=>({...item,translation:group.translation})));
+        return groups.flatMap(group=>{
+            const links=study.ranges(group.original,group.phrases);
+            return group.words.map((item,i)=>({...item,translation:group.translation,
+                example:{sentence:group.original,translation:group.translation,links:links[i]}}));
+        });
     }
     function alignedCard(group) {
         const card=element('section',undefined,'aligned-card');
@@ -140,15 +156,17 @@
         play.onclick=()=>speak(group.original,play);
         const header=element('div',undefined,'aligned-heading');
         header.append(element('strong','第 '+group.number+' 句'),play);
-        const english=element('p',group.original,'aligned-original'); english.lang='en';
+        const english=element('p',undefined,'aligned-original'); english.lang='en';
+        const links=study.ranges(group.original,group.phrases);
+        sheet.inline(english, group.original, group.translation, '', group, links);
         const grid=element('div',undefined,'aligned-words');
-        for(const item of group.words) {
+        for(const [index,item] of group.words.entries()) {
             const button=element('button',undefined,'aligned-word');
             button.type='button';
             button.setAttribute('aria-label','查看 '+item.word+' 的词义');
             const term=element('strong',item.word); term.lang='en';
             button.append(term,element('span',item.meaning));
-            button.onclick=()=>lookup(item.word,{...item,translation:group.translation});
+            button.onclick=()=>lookup(item.word,{...item,translation:group.translation},{sentence:group.original,translation:group.translation,links:links[index]});
             grid.append(button);
         }
         card.append(header,english,element('p',group.translation,'aligned-translation'));
@@ -159,40 +177,6 @@
         }
         card.append(grid);
         return card;
-    }
-    async function lookup(word, context) {
-        const contextual=document.querySelector('#word-context');
-        contextual.hidden=!context;
-        contextual.replaceChildren();
-        if (context) {
-            const lemma=context.word.toLowerCase()===context.lemma.toLowerCase() ? '' : ' · 原形 '+context.lemma;
-            contextual.append(element('strong','本句 · '+context.pos+lemma),element('p',context.meaning,'current-meaning'),
-                element('p',context.usage),element('p',context.translation,'muted'));
-        }
-        dialog.scrollTop=0;
-        const epoch = ++lookupEpoch;
-        if (activeButton === wordAudio) stop();
-        selectedWord = word;
-        document.querySelector('#word-title').textContent = word;
-        document.querySelector('#word-phonetic').textContent = '';
-        document.querySelector('#word-meaning').textContent = '正在查询本地词典…';
-        document.querySelector('#word-source').textContent = '';
-        wordAudio.disabled = !supported;
-        if (!dialog.open) dialog.showModal();
-        try {
-            const dictionary = await window.ensureReadingDictionary();
-            if (epoch !== lookupEpoch || !dialog.open) return;
-            const result = dictionary.lookup(word);
-            const entries=result.parts || [result];
-            const description=dictionaryText(result,word);
-            document.querySelector('#word-phonetic').textContent = result.phonetic ? '词典音标 /'+result.phonetic+'/' : '';
-            document.querySelector('#word-meaning').textContent = description || '本地词典未收录这个词，可用 Gemini 解析原句。';
-            document.querySelector('#word-source').textContent = result.found
-                ? '来源：'+[...new Set(entries.map(entry=>entry.sourceLabel || '本地词典'))].join('、')+' · 词典列出常见用法。'
-                : description ? '基础释义 · 具体含义请结合原句判断。' : '本次查询未调用模型服务。';
-        } catch (_) {
-            if (epoch === lookupEpoch && dialog.open) document.querySelector('#word-meaning').textContent = '词典暂时无法加载，请联网后重新点词。';
-        }
     }
     function render(target, text, analysis = '') {
         if (!target) return;
@@ -222,14 +206,19 @@
                 play.onclick = ()=>speak(spoken,play);
                 row.append(play,document.createTextNode(' '));
             }
-            let cursor = 0;
+            let cursor = 0, tokenIndex=0;
+            const links=study.ranges(line);
+            const next=lines[index+1]||'';
+            const translation=/^[^A-Za-z]*[\u4e00-\u9fff]/.test(next) ? next : '';
             for (const match of line.matchAll(wordPattern)) {
                 row.append(document.createTextNode(line.slice(cursor,match.index)));
                 const word = element('button',match[0],'sentence-word');
                 word.type = 'button'; word.setAttribute('aria-label','查看 '+match[0]+' 的词义');
                 const context=contexts[position++];
                 if (context) word.classList.add('has-context');
-                word.onclick = ()=>lookup(match[0],context);
+                const ref=context?.example || {sentence:line,translation,links:links[tokenIndex]};
+                tokenIndex++;
+                word.onclick = ()=>lookup(match[0],context,ref);
                 row.append(word); cursor = match.index + match[0].length;
             }
             row.append(document.createTextNode(line.slice(cursor)));
@@ -237,15 +226,11 @@
         }
         target.replaceChildren(fragment);
     }
-    wordAudio.onclick = ()=>speak(selectedWord,wordAudio);
-    document.querySelector('#word-close').onclick = ()=>dialog.close();
-    dialog.addEventListener('close',()=>{
-        if (!dialog.open) { lookupEpoch += 1; if(activeButton === wordAudio)stop(); }
-    });
+    dialog.addEventListener('close',()=>{if(!dialog.open && activeButton && dialog.contains(activeButton)) stop();});
     stopButton.onclick = ()=>stop('朗读已停止。');
-    window.addEventListener('pagehide',()=>{stop('朗读已停止。');lookupEpoch+=1;if(dialog.open)dialog.close();});
+    window.addEventListener('pagehide',()=>{stop('朗读已停止。');if(dialog.open)dialog.close();});
     document.addEventListener('visibilitychange',()=>{if(document.hidden)stop('朗读已停止。');});
-    window.AtlasSentenceTools = Object.freeze({render,stop,speak,lookup,alignedCard,dictionaryText,updateSource,supported});
+    window.AtlasSentenceTools = Object.freeze({render,stop,speak,lookup,alignedCard,groupAt,dictionaryText,updateSource,supported});
     if (!document.querySelector('#note-text')) return;
     const source = document.querySelector('#note-text');
     const analysis = document.querySelector('#note-analysis');

@@ -12,7 +12,8 @@ document.querySelector('#login-form').addEventListener('submit', async event => 
         if (!response.ok) throw new Error(result.error || '登录失败');
         document.querySelector('#access-code').value = '';
         const next = new URLSearchParams(location.search).get('next');
-        if (next === 'notes') location.replace('/learn/index.html');
+        if (next === 'cards') location.replace('/learn/cards.html');
+        else if (next === 'notes') location.replace('/learn/index.html');
         else if (next === 'daily') location.replace('/learn/daily.html');
         else if (['browse','practice','more','settings'].includes(next)) location.replace('/index.html?view='+next);
         else location.replace('/index.html');

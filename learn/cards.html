@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>例句背词 · IELTS Atlas</title>
+<link rel="icon" href="/learn/atlas-mark.svg">
+<link rel="stylesheet" href="/learn/style.css">
+<script src="/js/bundles/core-foundation.bundle.js" defer></script>
+<script src="/js/runtime/dictionaryLoader.js" defer></script>
+<script src="/js/private/store.js" defer></script>
+<script src="/js/private/cloudSync.js" defer></script>
+<script src="/learn/cardData.js" defer></script>
+<script src="/learn/wordStudy.js" defer></script>
+<script src="/learn/wordSheet.js" defer></script>
+<script src="/learn/sentenceTools.js" defer></script>
+<script src="/learn/cards.js" defer></script>
+</head>
+<body class="atlas-cards">
+<main id="word-deck">
+    <div class="wc-deck-top">
+        <h1>例句背词</h1>
+        <select aria-label="选择词单" id="wc-list">
+            <option value="starter">精选例句</option>
+            <option value="core">雅思核心词</option>
+            <option value="due">到期复习</option>
+            <option value="stars">我的收藏</option>
+            <option value="all">词汇笔记</option>
+        </select>
+        <button type="button" id="wc-search" aria-expanded="false" aria-controls="wc-query" aria-label="搜索单词或粘贴例句">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 6 6"/></svg>
+        </button>
+    </div>
+    <form id="wc-query" hidden>
+        <input type="search" id="wc-input" required maxlength="1200" autocomplete="off" autocapitalize="none" placeholder="输入单词、词组，或粘贴英文句子" aria-label="英文单词或例句">
+        <button type="submit">查看</button>
+    </form>
+    <section id="wc-paste" hidden></section>
+    <div id="wc-progress"><span id="wc-number"></span><progress value="1" max="10" aria-label="当前词卡进度"></progress>
+        <button id="wc-prev" aria-label="上一个单词" type="button">‹</button><button id="wc-next" aria-label="下一个单词" type="button">›</button>
+    </div>
+    <div id="wc-live" role="status"></div>
+    <section id="wc-card" aria-label="当前词卡"></section>
+    <div class="wc-meta"><span data-atlas-status>正在连接…</span><a href="/learn/index.html">学习笔记 ↗</a></div>
+    <div class="wc-rate" id="wc-rate"></div>
+</main>
+</body>
+</html>

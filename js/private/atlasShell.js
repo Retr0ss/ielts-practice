@@ -4,7 +4,7 @@
     'use strict';
     const $ = selector=>document.querySelector(selector);
     const original=$('#app .main-nav');
-    const active=original?'overview':$('#reader')?'daily':'notes';
+    const active=original?'overview':$('#reader')?'daily':$('#word-deck')?'cards':'notes';
     const icons={
         overview:'M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1Z',
         browse:'M4 5v15m5-17v17m5-15 5 15M4 9h5m6-1 3-1',
@@ -98,12 +98,12 @@
         ['open-vocab','vocab','单词背诵','间隔复习'],
         ['open-reading-memorize','memorize','阅读背题','原文定位'],
         ['open-clock','clock','全屏时钟','专注计时'],
-        ['notes','notes','学习笔记','查词与精读']
+        ['cards','book','例句背词','点词与复习']
     ];
     for (const [action,id,title,hint] of shortcutsList) {
-        const el=document.createElement(action==='notes'?'a':'button');
+        const el=document.createElement(action==='cards'?'a':'button');
         el.innerHTML='<span>'+icon(id)+'</span><span><b>'+title+'</b><small>'+hint+'</small></span>'+icon('arrow');
-        if (action==='notes') el.href=links.notes;
+        if (action==='cards') el.href='/learn/cards.html';
         else {
             el.type='button';
             el.onclick=async()=>{

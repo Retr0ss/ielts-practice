@@ -50,6 +50,7 @@
     const PROJECT_PATHS = Object.freeze([
         'index.html', 'js/app.js', 'js/main.js', 'js/utils/logger.js',
         'learn/cardData.js', 'learn/wordStudy.js', 'learn/wordSheet.js', 'learn/cards.html', 'learn/cards.css', 'learn/cards.js',
+        'learn/appearance.js', 'learn/aqua.css', 'learn/exam.css', 'learn/thames.svg',
         'learn/atlas.css', 'learn/atlas-mark.svg', 'learn/westminster.svg', 'js/private/atlasShell.js',
         'learn/daily.html', 'learn/daily.js', 'learn/daily.css', 'learn/sample.js',
         'learn/index.html', 'learn/notebook.js', 'learn/analysis.js', 'learn/sentenceTools.js', 'learn/style.css',

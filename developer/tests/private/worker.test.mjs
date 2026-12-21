@@ -64,7 +64,10 @@ test('private assets, CSRF, session logout, configuration failure and rotation',
         }
         assert.equal((await request('/js/private/atlasShell.js')).status, 401);
         assert.equal((await request('/learn/readingExamples.json')).status, 401);
-        assert.equal((await request('/learn/login.html')).status, 200);
+        for (const path of ['/learn/login.html','/learn/appearance.js','/learn/aqua.css','/learn/thames.svg']) {
+            assert.equal((await request(path)).status, 200, path);
+        }
+        assert.equal((await request('/learn/exam.css')).status, 401);
         assert.equal((await request('/api/login', { method: 'POST', payload: { accessCode }, origin: 'https://other.test' })).status, 403);
         assert.equal((await request('/api/login', { method: 'POST', payload: { accessCode: 'wrong' } })).status, 401);
         const loggedIn = await request('/api/login', { method: 'POST', payload: { accessCode } });
@@ -81,9 +84,18 @@ test('private assets, CSRF, session logout, configuration failure and rotation',
             const html = await page.text();
             assert.match(html, /atlas-private/);
             assert.match(html, /atlasShell\.js/);
+            assert.match(html, /\/learn\/aqua\.css/);
+            assert.match(html, /\/learn\/appearance\.js/);
+        }
+        for (const type of ['reading','listening']) {
+            const player = await request('/assets/generated/'+type+'-exams/'+type+'-practice-unified.html', { cookie });
+            const html = await player.text();
+            assert.match(html, /\/learn\/exam\.css/);
+            assert.match(html, /\/learn\/appearance\.js/);
+            assert.doesNotMatch(html, /atlasShell\.js|\/learn\/aqua\.css/);
         }
         const exam = await request('/assets/exam.html', { cookie });
-        assert.doesNotMatch(await exam.text(), /atlasShell\.js/);
+        assert.doesNotMatch(await exam.text(), /atlasShell\.js|atlas-look/);
         assert.equal((await request('/api/changes', { method: 'POST', cookie, payload: mutation('n1','op'), marker: false })).status, 403);
         assert.equal((await request('/api/changes', { method: 'POST', cookie, payload: mutation('n1','op') })).status, 200);
         const pulled = await (await request('/api/changes?cursor=0', { cookie })).json(); assert.equal(pulled.changes.length, 1);

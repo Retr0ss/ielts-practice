@@ -41,7 +41,8 @@ with sync_playwright() as p:
         exam = popup.value
         expect(exam.locator('body')).to_contain_text('A Brief History of Tea', timeout=12000)
         expect(exam.locator('#atlas-header')).to_have_count(0)
-        exam.close()
+        expect(exam.locator('#atlas-look')).to_have_attribute('href', '/learn/exam.css')
+        expect(exam.locator('html')).to_have_attribute('data-atlas-look', 'aqua')
 
         navigate('daily')
         expect(page.locator('#home')).to_be_visible()
@@ -51,6 +52,18 @@ with sync_playwright() as p:
         expect(page.locator('#practice-view.active')).to_be_visible(timeout=12000)
         navigate('settings')
         expect(page.locator('#settings-view.active')).to_be_visible()
+        for choice in ('classic', 'aqua'):
+            toggle = page.locator(f'#atlas-appearance [data-look="{choice}"]')
+            toggle.click()
+            expect(toggle).to_have_attribute('aria-pressed', 'true')
+            expect(exam.locator('html')).to_have_attribute('data-atlas-look', choice)
+            page.reload()
+            page.wait_for_function('window.app?.isInitialized')
+            expect(toggle).to_have_attribute('aria-pressed', 'true')
+            expect(page.locator('html')).to_have_attribute('data-atlas-look', choice)
+            assert page.evaluate("!!getComputedStyle(document.documentElement).getPropertyValue('--a-primary')") == (choice == 'aqua')
+            check_width()
+        exam.close()
         navigate('more')
         expect(page.locator('#more-view.active [data-action=open-vocab]')).to_be_visible()
         navigate('overview')

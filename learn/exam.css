@@ -1,0 +1,20 @@
+/* Only the player chrome changes. Keep question layout, answer feedback,
+   timer alerts, native highlights and the player's dark theme intact. */
+html body:not(.dark-mode) .header {
+    background:linear-gradient(180deg,#71c4cf,#8ed3d9) !important;
+    border-bottom-color:#8ed3d9 !important;
+    box-shadow:none !important
+}
+html body:not(.dark-mode) .ielts-brand {color:#103f48 !important}
+html body:not(.dark-mode) .sub-header-bar {
+    background:#e5f6f6 !important;
+    border-bottom-color:#d7eaea !important
+}
+html body:not(.dark-mode) .practice-nav {border-top-color:#d7e8e7;box-shadow:none}
+html body:not(.dark-mode) .part-nav-section.active .part-nav-name {color:#076f64}
+html body:not(.dark-mode) .q-item.active:not(.correct,.incorrect) {
+    border-color:#128879;color:#105e55;background:#e6f7f4
+}
+html body:not(.dark-mode) #submit-btn:not(:disabled) {background:#08786d;color:#fff;border-color:#08786d}
+html body:not(.dark-mode) #submit-btn:hover:not(:disabled) {background:#11625a}
+body #listening-wrapper-root .listening-wrapper-status {background:#ebf7f7;color:#15474d}

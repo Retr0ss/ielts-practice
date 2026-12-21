@@ -1,0 +1,33 @@
+#reader{max-width:730px;margin:0 auto;padding:0 0 50px}
+.read-nav{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:30px}
+.read-nav a,.read-credit a{color:var(--accent);text-decoration:none}
+.read-nav a{font-size:15px;flex-shrink:0}
+.read-nav select{width:auto;min-width:0;max-width:62%;text-overflow:ellipsis;background:transparent;border:0;padding:7px 0;color:var(--accent)}
+.read-credit{font:500 14px/1.5 var(--at-ui);color:var(--muted);margin:0 0 12px}
+#original{font:21px/1.8 Georgia,"Times New Roman",serif;color:#1a352f;overflow-wrap:anywhere}
+#original h1,#original h2{letter-spacing:-.023em;text-wrap:balance;scroll-margin-top:16px}
+#original h1{margin:0 0 .52em;font:700 clamp(34px,5vw,49px)/1.14 Georgia,serif}
+#original h2{margin:1.7em 0 .55em;font:700 1.35em/1.24 Georgia,serif}
+#original .intro{color:#546961;font-style:italic;border-left:2px solid #95b6a7;padding-left:1em;margin:1em 0}
+#original p{margin:0 0 1.1em}
+#original ol,#original ul{padding-left:1.45em}
+#original li{margin-bottom:.7em}
+#original button{
+    appearance:none;display:inline;padding:0;margin:0;min-height:0;max-width:none;border:0;border-radius:.14em;
+    font:inherit;letter-spacing:inherit;vertical-align:baseline;color:inherit;background:none;line-height:inherit;
+    outline-offset:2px;overflow-wrap:anywhere;touch-action:manipulation;-webkit-tap-highlight-color:transparent
+}
+#original button:active,#original button:focus-visible,#original button.selected{background:#f8e2b2}
+#original .figure{display:block;text-align:center;margin:1.5em auto;font:14px/1.5 var(--at-ui)}
+#original img{display:block;max-width:100%;height:auto;object-fit:contain;margin:auto;border-radius:6px}
+#word-dialog .reading-note{font:15px/1.6 var(--at-ui);margin:8px 0 14px}
+#word-dialog .reading-note summary{cursor:pointer;color:var(--accent);font-weight:600}
+#word-dialog .reading-note p{margin:7px 0}
+#word-dialog .reading-note small{display:block;color:var(--muted);margin-top:8px;font-size:14px}
+#word-dialog .read-phrase{font-weight:600}
+@media(max-width:600px){
+    #original{font-size:19px;line-height:1.78}
+    #original h2{font-size:1.28em}
+    .read-nav{margin-bottom:19px}
+    .read-credit{font-size:13px}
+}

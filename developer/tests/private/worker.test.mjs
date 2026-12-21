@@ -50,12 +50,12 @@ test('private assets, CSRF, session logout, configuration failure and rotation',
     }), env);
     try {
         assert.equal((await worker.fetch(new Request('https://atlas.test/assets/secret.pdf'), {})).status, 503);
-        for (const path of ['/assets/generated/reading-exams/p1-high-01.js', '/assets/audio.mp3', '/api/changes', '/templates/exam.html']) {
+        for (const path of ['/assets/generated/reading-exams/p1-high-01.js', '/assets/audio.mp3', '/api/reading/gil-2027', '/learn/gil-2027.json', '/api/changes', '/templates/exam.html']) {
             const response = await request(path); assert.equal(response.status, 401); assert.match(response.headers.get('Cache-Control'), /no-store/);
         }
         for (const [path, suffix] of [
             ['/', ''], ['/index.html', ''], ['/learn/index.html', '?next=notes'],
-            ['/learn/daily.html', '?next=daily'], ['/learn/cards.html','?next=cards'], ['/index.html?view=more', '?next=more'],
+            ['/learn/gil-2027.html', '?next=gil-2027'], ['/learn/daily.html', '?next=daily'], ['/learn/cards.html','?next=cards'], ['/index.html?view=more', '?next=more'],
             ['/?view=browse', '?next=browse'], ['/?view=//other.test', '']
         ]) {
             const redirect = await request(path);
@@ -75,7 +75,7 @@ test('private assets, CSRF, session logout, configuration failure and rotation',
             const redirect = await request(path, { cookie });
             assert.equal(redirect.headers.get('Location'), 'https://atlas.test'+path+'index.html');
         }
-        for (const path of ['/index.html','/learn/index.html','/learn/daily.html','/learn/cards.html']) {
+        for (const path of ['/index.html','/learn/index.html','/learn/daily.html','/learn/gil-2027.html','/learn/cards.html']) {
             const page = await request(path, { cookie });
             assert.equal(page.status, 200);
             const html = await page.text();

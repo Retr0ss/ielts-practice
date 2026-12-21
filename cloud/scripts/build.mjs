@@ -1,3 +1,4 @@
+import { buildReading } from './reading.mjs';
 import { buildCardExamples } from './cardExamples.mjs';
 import { cp, mkdir, readdir, rm, stat } from 'node:fs/promises';
 import { resolve, dirname, join, basename } from 'node:path';
@@ -20,6 +21,6 @@ async function verify(path) {
         else if (info.size > 25 * 1024 * 1024) throw new Error(`Cloudflare asset exceeds 25 MiB: ${child}`);
     }
 }
-await buildCardExamples(target);
+await Promise.all([buildCardExamples(target), buildReading(target)]);
 await verify(target);
 console.log('Private runtime packaged at dist/private. No deployment performed.');

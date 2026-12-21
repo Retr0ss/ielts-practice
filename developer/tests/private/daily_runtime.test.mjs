@@ -12,7 +12,7 @@ test('workerd routes, D1 transactions, authentication and Google requests suppor
     for(const s of modelOutput.sentences) for(const c of s.chunks){
         c.tokens=c.text.split(' ').map((word,i)=>[word,c.glosses[i],c.hints[i]]);
     }
-    const files=['worker.mjs','analysis/daily.mjs','analysis/lesson.mjs','analysis/service.mjs'];
+    const files=['worker.mjs','reading.mjs','analysis/daily.mjs','analysis/lesson.mjs','analysis/service.mjs'];
     let requests=0;
     const mf=new Miniflare(convertV4MiniflareOptions({
         compatibilityDate:'2026-11-01', modulesRoot:fileURLToPath(url('')),

@@ -1,3 +1,4 @@
+import { loadReading } from './reading.mjs';
 import { createAnalysisService } from './analysis/service.mjs';
 import { createDailyService } from './analysis/daily.mjs';
 const dailyService = createDailyService();
@@ -158,10 +159,12 @@ async function route(request, env) {
     const notebook = url.pathname === '/learn/' || url.pathname === '/learn/index.html';
     const cards = url.pathname === '/learn/cards.html';
     const daily = url.pathname === '/learn/daily.html';
+    const article = url.pathname === '/learn/gil-2027.html';
+    const portal = main || notebook || daily || cards || article;
     if (!session) {
-        if (request.method === 'GET' && (main || notebook || daily || cards)) {
+        if (request.method === 'GET' && portal) {
             const view = url.searchParams.get('view');
-            const next = cards ? 'cards' : daily ? 'daily' : notebook ? 'notes'
+            const next = article ? 'gil-2027' : cards ? 'cards' : daily ? 'daily' : notebook ? 'notes'
                 : ['browse','practice','more','settings'].includes(view) ? view : '';
             return Response.redirect(url.origin+'/learn/login.html'+(next ? '?next='+next : ''),303);
         }
@@ -172,6 +175,10 @@ async function route(request, env) {
         return Response.redirect(url.origin+url.pathname+'index.html'+url.search,303);
     }
     if (!['GET', 'HEAD'].includes(request.method)) sameOrigin(request);
+    if (url.pathname === '/api/reading/gil-2027' && request.method === 'GET') {
+        try { return json(await loadReading()); }
+        catch { return json({ error: '原文暂时无法加载，请稍后重试。' }, 503); }
+    }
     if (url.pathname === '/api/daily' && request.method === 'GET') return json(await dailyService.status(env,url.searchParams.get('day')));
     if (request.method === 'POST' && ['/api/daily/lesson','/api/daily/review'].includes(url.pathname)) {
         return json(await dailyService.generate(env,await body(request),url.pathname.split('/').pop()));
@@ -212,7 +219,7 @@ async function route(request, env) {
         const shell = '<link rel="stylesheet" href="/learn/atlas.css"><link rel="stylesheet" href="/learn/cards.css">' +
             (main ? '<script src="/learn/cardData.js" defer></script><script src="/learn/wordStudy.js" defer></script><script src="/learn/wordSheet.js" defer></script><script src="/js/runtime/dictionaryLoader.js" defer></script><script src="/learn/sentenceTools.js" defer></script>' : '') +
             '<script src="/js/private/atlasShell.js" defer></script>';
-        return new Response(main || notebook || daily || cards ? tagged.replace(/<\/head>/i, shell+'</head>') : tagged,
+        return new Response(portal ? tagged.replace(/<\/head>/i, shell+'</head>') : tagged,
             { status:result.status,headers });
     }
     return result;

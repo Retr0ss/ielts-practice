@@ -206,6 +206,15 @@
             contextual.append(make('strong','','本句 · '+(context.pos||'用法')+lemma),make('p','current-meaning',context.meaning),make('p','',context.usage));
             if(context.translation) contextual.append(make('p','wc-muted',context.translation));
         }
+        if (ref.reading) {
+            const phrase=ref.links[0];
+            if (context && phrase) contextual.querySelector('.current-meaning').after(
+                make('p','read-phrase',phrase.text+' · '+phrase.meaning));
+            const note=make('details','reading-note');
+            note.append(make('summary','','查看整句翻译与解析'),make('p','',ref.translation));
+            if (ref.note) note.append(make('small','',ref.note));
+            $('#wc-detail').append(note);
+        }
         $('.wc-body').scrollTop=0;
         if(!dialog.open) dialog.showModal();
         $('.wc-tabs [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
@@ -224,7 +233,8 @@
             const full=tools().dictionaryText(result,word);
             const compact=index ? entry.meaning : result.zh ? result.term+'  '+result.zh.replace(/；/g,'\n') : full||info.meaning;
             entry.meaning=info.meaning||compact;
-            set('#word-phonetic',info.phonetic?'/'+info.phonetic+'/':'');
+            const phonetic=(ref.reading && context?.phonetic)||info.phonetic;
+            set('#word-phonetic',phonetic?'/'+phonetic+'/':'');
             set('#word-source',index?'来源 · '+entry.source:result.found?'来源 · '+(result.sourceLabel||'本地词典'):full?'基础释义':'本次查询未调用模型服务。');
             if (!inDeck) {
                 set('#word-meaning',compact || '本地词典未收录这个词。');

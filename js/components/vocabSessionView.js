@@ -657,6 +657,7 @@
         if (!state.keyboardHandler) {
             state.keyboardHandler = (event) => {
                 if (document.getElementById('word-dialog')?.open) return;
+                if ((event.key === 'Enter' || event.key === ' ') && event.target?.matches?.('.wc-term,.wc-token')) return;
                 if (event.code === 'Tab' || event.key === 'Tab') {
                     if (isListModalOpen()) {
                         trapModalFocus(event, state.elements.listDialog);
@@ -1482,6 +1483,12 @@
                 </div>
             ` : ''}
         `;
+        if (window.AtlasWordSheet) {
+            state.elements.listBody.querySelectorAll('tbody strong').forEach((cell, i) => {
+                const { word } = pageWords[i];
+                window.AtlasWordSheet.attachTerm(cell, word.word, word.meaning);
+            });
+        }
     }
 
     async function openListModal(restoreFocus = document.activeElement) {
@@ -2202,8 +2209,7 @@
                     </div>
                 </div>
             `;
-            // The private edition offers the same word sheet as the notebook.
-            window.AtlasWordSheet?.attachVocabulary(card, word);
+            window.AtlasWordSheet?.attachTerm(card.querySelector('.vocab-card__word'), word.word, word.meaning);
             return;
         }
         if (session.stage === 'spelling') {

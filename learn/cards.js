@@ -120,6 +120,7 @@
             const head=node('div','wc-hero');
             const top=node('div','wc-head');
             const word=node('h2',term.length>16||info.meaning.length>55?'wc-long':'',term);word.lang='en';
+            sheet.attachTerm(word,term,info.meaning);
             top.append(word,sheet.sound(term),sheet.star(entry,note,(msg)=>{if(seq===epoch)tell(msg);}));
             head.append(top);
             if(info.phonetic) head.append(node('div','wc-ipa','/'+info.phonetic+'/'));

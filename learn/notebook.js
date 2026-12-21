@@ -60,7 +60,11 @@
         for (const row of visible) {
             const note = row.data;
             const card = element('article', undefined, 'note-card');
-            card.append(element('p', `${note.category === 'grammar' ? '语法' : '词汇'} · ${new Date(note.createdAt).toLocaleString()} · ${row.conflict ? '版本待选择' : row.dirty ? '待同步' : '已同步'}`, 'note-meta'), element('h3', note.text));
+            const heading=element('h3',note.text);
+            if (note.category==='vocabulary' && window.AtlasWordStudy.valid(note.text)) {
+                window.AtlasWordSheet.attachTerm(heading,note.text);
+            }
+            card.append(element('p', `${note.category === 'grammar' ? '语法' : '词汇'} · ${new Date(note.createdAt).toLocaleString()} · ${row.conflict ? '版本待选择' : row.dirty ? '待同步' : '已同步'}`, 'note-meta'), heading);
             if (note.analysis) card.append(element('p', note.analysis.split('\n\n逐句精读\n')[0]));
             if (note.source) card.append(element('p', '来源：' + note.source, 'note-meta'));
             const study = element('details',undefined,'sentence-study');

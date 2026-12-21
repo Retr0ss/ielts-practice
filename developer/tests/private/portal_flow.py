@@ -19,6 +19,8 @@ with sync_playwright() as p:
         def check_width():
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), page.url
 
+        # Existing browsers might have selected the removed site-wide restyle.
+        page.add_init_script("localStorage.setItem('atlas.appearance','aqua')")
         page.goto(URL + '/')
         page.locator('#access-code').fill('local-test-access-code-not-for-production')
         page.get_by_role('button', name='进入学习', exact=True).click()
@@ -26,6 +28,8 @@ with sync_playwright() as p:
         page.wait_for_function('window.app?.isInitialized')
         page.locator('#license-modal .lm-btn').click()
         expect(page.locator('#overview-view.active .category-card').first).to_be_visible()
+        expect(page.locator('#atlas-look')).to_have_count(0)
+        expect(page.locator('.atlas-shortcuts a')).to_contain_text('学习笔记')
         for width in (320, 393, 1280, 393):
             page.set_viewport_size({'width': width, 'height': 852})
             check_width()
@@ -41,8 +45,7 @@ with sync_playwright() as p:
         exam = popup.value
         expect(exam.locator('body')).to_contain_text('A Brief History of Tea', timeout=12000)
         expect(exam.locator('#atlas-header')).to_have_count(0)
-        expect(exam.locator('#atlas-look')).to_have_attribute('href', '/learn/exam.css')
-        expect(exam.locator('html')).to_have_attribute('data-atlas-look', 'aqua')
+        exam.close()
 
         navigate('daily')
         expect(page.locator('#home')).to_be_visible()
@@ -52,18 +55,6 @@ with sync_playwright() as p:
         expect(page.locator('#practice-view.active')).to_be_visible(timeout=12000)
         navigate('settings')
         expect(page.locator('#settings-view.active')).to_be_visible()
-        for choice in ('classic', 'aqua'):
-            toggle = page.locator(f'#atlas-appearance [data-look="{choice}"]')
-            toggle.click()
-            expect(toggle).to_have_attribute('aria-pressed', 'true')
-            expect(exam.locator('html')).to_have_attribute('data-atlas-look', choice)
-            page.reload()
-            page.wait_for_function('window.app?.isInitialized')
-            expect(toggle).to_have_attribute('aria-pressed', 'true')
-            expect(page.locator('html')).to_have_attribute('data-atlas-look', choice)
-            assert page.evaluate("!!getComputedStyle(document.documentElement).getPropertyValue('--a-primary')") == (choice == 'aqua')
-            check_width()
-        exam.close()
         navigate('more')
         expect(page.locator('#more-view.active [data-action=open-vocab]')).to_be_visible()
         navigate('overview')
@@ -77,6 +68,28 @@ with sync_playwright() as p:
             page.locator('.atlas-shortcuts button').filter(has_text=label).click()
             page.locator(selector).first.wait_for(state='visible')
             if label=='单词背诵':
+                term = page.locator('#vocab-view .vocab-card__word')
+                original = term.inner_text()
+                url = page.url
+                term.click()
+                expect(page.locator('#word-title')).to_have_text(original)
+                expect(page.locator('#word-source')).not_to_be_empty(timeout=12000)
+                expect(page.locator('#word-meaning')).not_to_be_empty()
+                expect(page.locator('#word-dialog .wc-bottom')).to_be_hidden()
+                page.keyboard.press('Escape')
+                expect(page.locator('#word-dialog')).to_be_hidden()
+                expect(term).to_have_text(original)
+                assert page.url == url
+                term.locator('button').press('Enter')
+                expect(page.locator('#word-dialog')).to_be_visible()
+                page.locator('#word-close').click()
+                page.locator('#vocab-view [data-action=toggle-menu]').click()
+                page.locator('#vocab-view [data-action=menu-view-list]').click()
+                first = page.locator('.vocab-list-table strong').first
+                first.click()
+                expect(page.locator('#word-title')).to_have_text(first.inner_text())
+                page.locator('#word-close').click()
+                page.locator('.vocab-list-modal button[data-action=close-list-modal]').click()
                 page.locator('#vocab-view [data-action=reveal-meaning]').first.click()
                 page.locator('.vocab-side-panel .wc-token').first.click()
                 expect(page.locator('#word-dialog #word-source')).not_to_be_empty(timeout=12000)

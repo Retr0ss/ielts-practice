@@ -150,8 +150,7 @@ async function route(request, env) {
     }
     // Only the login document and its scripts/styles are anonymous. All bank
     // files, generated exercises, PDFs and audio go through session validation.
-    const publicFiles = ['/learn/login.html', '/learn/login.js', '/learn/style.css', '/learn/atlas.css', '/learn/westminster.svg', '/learn/atlas-mark.svg',
-        '/learn/appearance.js', '/learn/aqua.css', '/learn/thames.svg'];
+    const publicFiles = ['/learn/login.html', '/learn/login.js', '/learn/style.css', '/learn/atlas.css', '/learn/westminster.svg', '/learn/atlas-mark.svg'];
     if (publicFiles.includes(url.pathname) && ['GET', 'HEAD'].includes(request.method)) return env.ASSETS.fetch(request);
     const session = await sessionFor(request, env);
     // Preserve the requested destination across login without accepting arbitrary URLs.
@@ -213,13 +212,7 @@ async function route(request, env) {
         const shell = '<link rel="stylesheet" href="/learn/atlas.css"><link rel="stylesheet" href="/learn/cards.css">' +
             (main ? '<script src="/learn/cardData.js" defer></script><script src="/learn/wordStudy.js" defer></script><script src="/learn/wordSheet.js" defer></script><script src="/js/runtime/dictionaryLoader.js" defer></script><script src="/learn/sentenceTools.js" defer></script>' : '') +
             '<script src="/js/private/atlasShell.js" defer></script>';
-        const portal = main || notebook || daily || cards;
-        const player = ['/assets/generated/reading-exams/reading-practice-unified.html',
-            '/assets/generated/listening-exams/listening-practice-unified.html'].includes(url.pathname);
-        const look = '<link id="atlas-look" rel="stylesheet" href="/learn/'+(player ? 'exam' : 'aqua')+
-            '.css"><script src="/learn/appearance.js"></script>';
-        const additions = portal ? shell + look : player ? look : '';
-        return new Response(additions ? tagged.replace(/<\/head>/i, additions+'</head>') : tagged,
+        return new Response(main || notebook || daily || cards ? tagged.replace(/<\/head>/i, shell+'</head>') : tagged,
             { status:result.status,headers });
     }
     return result;

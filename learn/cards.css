@@ -1,5 +1,16 @@
 /* Personal word cards and the shared word lookup sheet */
-.atlas-notes .cards-mobile{display:none}
+/* Make the existing text tappable without changing the surrounding card. */
+:is(#vocab-view,#word-deck,#notes) button.wc-term{
+    display:inline;appearance:none;cursor:pointer;background:none;border:0;box-shadow:none;
+    min-height:0;width:auto;margin:0;padding:0;color:inherit;font:inherit;letter-spacing:inherit;
+    line-height:inherit;overflow-wrap:anywhere;text-align:inherit;touch-action:manipulation
+}
+:is(#vocab-view,#word-deck,#notes) button.wc-term:is(:hover,:focus-visible){text-decoration:underline dotted;text-underline-offset:.15em}
+#word-dialog #wc-fav:empty{display:none}
+#word-dialog #wc-fav:empty + #word-close{margin-left:auto}
+@media(max-width:600px){
+    #word-dialog .wc-panel:has(#wc-controls:empty) .wc-body{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+}
 .atlas-cards {background:var(--at-paper);color:var(--at-ink);font-family:var(--at-ui);margin:0}
 :is(#word-deck,.wc-sheet,.wc-attached) {--wc-ink:#163e36;--wc-deep:#175f52;--wc-dim:#5d746e;--wc-line:#dce6df;--wc-pale:#e9f3ed;font:16px/1.55 var(--at-ui);text-align:left;color:var(--wc-ink);overflow-wrap:anywhere}
 :is(#word-deck,.wc-sheet,.wc-attached) *{box-sizing:border-box}
@@ -61,10 +72,8 @@
 #vocab-view .wc-attached .wc-example{padding:6px 0}
 #vocab-view .wc-attached:empty{display:none}
 #vocab-view .vocab-side-panel__section .wc-en{color:#233d35}
-#vocab-view .vocab-card .wc-attached{text-align:center}
-#vocab-view .vocab-card .wc-attached button{font-size:14px;padding:4px 12px}
 @media(max-width:1023px){
-    #vocab-view .vocab-side-panel{bottom:var(--at-bottom,0px);max-height:68dvh;padding:16px;display:flex;flex-direction:column;gap:10px}
+    #vocab-view .vocab-side-panel{z-index:5;bottom:var(--at-bottom,0px);max-height:68dvh;padding:16px;display:flex;flex-direction:column;gap:10px}
     #vocab-view .vocab-side-panel[hidden]{display:none}
     #vocab-view .vocab-side-panel__toggle{display:flex;justify-content:space-between;align-items:center;color:#2b483d;font-size:15px;flex-shrink:0}
     #vocab-view .vocab-side-panel__toggle::after{content:"收起 ⌄";font:500 14px var(--at-ui)}
@@ -166,8 +175,6 @@ dialog#word-dialog.wc-sheet::backdrop{background:#102d2b69}
     :is(#word-deck,.wc-sheet,.wc-attached) .wc-example p.wc-en{font-size:16.5px;line-height:1.65}
     :is(#word-deck,.wc-sheet,.wc-attached) .wc-zh{font-size:14px}
     #word-deck #wc-list{padding-inline:7px}
-    .atlas-notes .note-actions .cards-link{display:none}
-    .atlas-notes .cards-mobile{display:block;float:right;padding:8px 0 8px 9px;color:var(--at-green);font:600 14px/1.45 var(--at-ui);text-decoration:none}
 }
 @media(max-width:600px){
     dialog#word-dialog.wc-sheet{inset:auto 0 0;width:100%;margin:0;max-height:84dvh;padding:0 9px}

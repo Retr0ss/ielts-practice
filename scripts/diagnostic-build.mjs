@@ -55,7 +55,6 @@ export function buildDiagnosticArtifacts({ renderedBundles, bundleInputs, readSo
     for (const source of [CONTRACT, COLLECTOR, 'scripts/build-bundles.mjs', 'scripts/diagnostic-build.mjs',
         'developer/package.json', 'assets/vendor/three.min.js', 'assets/images/favicon.svg', 'assets/images/logo.svg',
         'learn/cardData.js', 'learn/wordStudy.js', 'learn/wordSheet.js', 'learn/cards.html', 'learn/cards.css', 'learn/cards.js',
-        'learn/appearance.js', 'learn/aqua.css', 'learn/exam.css', 'learn/thames.svg',
         'learn/atlas.css', 'learn/atlas-mark.svg', 'learn/westminster.svg', 'js/private/atlasShell.js',
         'learn/daily.html', 'learn/daily.js', 'learn/daily.css', 'learn/sample.js',
         'learn/index.html', 'learn/notebook.js', 'learn/analysis.js', 'learn/sentenceTools.js', 'learn/style.css', 'js/private/store.js', 'js/private/cloudSync.js',

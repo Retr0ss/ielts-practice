@@ -165,24 +165,21 @@
         for(const w of words) {
             const card=node('article',undefined,'vocab panel');
             const top=node('div',undefined,'card-top');
-            const flip=button('',()=>{
-                if(revealed.has(w.word)) revealed.delete(w.word); else revealed.add(w.word);
-                setStep(0,false); gridFocus(w.word);
-            },'flip');
+            const flip=button('',()=>tools.lookup(w.word,w),'flip');
             flip.dataset.word=w.word;
-            flip.setAttribute('aria-expanded',String(revealed.has(w.word)));
+            flip.setAttribute('aria-haspopup','dialog');
             flip.append(node('strong',w.word),node('small',w.pos));
             const audio=button('听发音',()=>tools.speak(w.word,audio),'link');
             audio.disabled=!tools.supported;
             top.append(flip,audio); card.append(top);
-            if(revealed.has(w.word)) {
-                const sentence=current.lesson.sentences.find(s=>s.text.toLowerCase().split(/[^a-z]+/).includes(w.word.toLowerCase()));
-                const context={...w,lemma:w.word,translation:sentence?.zh};
-                const ref={sentence:sentence?.text,translation:sentence?.zh};
-                card.append(node('p',w.meaning,'sense'),node('p',w.usage,'word-hint'),
-                    button('查看例句与收藏',()=>tools.lookup(w.word,context,ref,true),'link'));
-            }
-            else card.append(button('回忆词义，点此揭晓',()=>flip.click(),'link'));
+            const shown=revealed.has(w.word);
+            if(shown) card.append(node('p',w.meaning,'sense'),node('p',w.usage,'word-hint'));
+            const reveal=button(shown?'隐藏释义':'回忆词义，点此揭晓',()=>{
+                if(shown) revealed.delete(w.word); else revealed.add(w.word);
+                setStep(0,false); gridFocus(w.word);
+            },'link');
+            reveal.setAttribute('aria-expanded',String(shown));
+            card.append(reveal);
             grid.append(card);
         }
         stage.append(actions(button('开始精读 →',()=>go(1))));

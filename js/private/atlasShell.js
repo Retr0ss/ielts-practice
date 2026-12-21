@@ -98,12 +98,12 @@
         ['open-vocab','vocab','单词背诵','间隔复习'],
         ['open-reading-memorize','memorize','阅读背题','原文定位'],
         ['open-clock','clock','全屏时钟','专注计时'],
-        ['cards','book','例句背词','点词与复习']
+        ['notes','notes','学习笔记','查词与精读']
     ];
     for (const [action,id,title,hint] of shortcutsList) {
-        const el=document.createElement(action==='cards'?'a':'button');
+        const el=document.createElement(action==='notes'?'a':'button');
         el.innerHTML='<span>'+icon(id)+'</span><span><b>'+title+'</b><small>'+hint+'</small></span>'+icon('arrow');
-        if (action==='cards') el.href='/learn/cards.html';
+        if (action==='notes') el.href=links.notes;
         else {
             el.type='button';
             el.onclick=async()=>{

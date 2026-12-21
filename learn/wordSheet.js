@@ -147,6 +147,9 @@
         });
         return group;
     }
+    // Only the standalone deck manages a review queue. Reading a definition
+    // on a lesson page doesn't need access to notes or the example corpus.
+    const inDeck=!!document.getElementById('word-deck');
     const dialog=make('dialog','wc-sheet');
     dialog.id='word-dialog';
     dialog.setAttribute('aria-labelledby','word-title');
@@ -171,7 +174,7 @@
     function lookup(word,context,ref={},detail=false) {
         if(dialog.open && current?.detail) stack.push(current);
         else stack=[];
-        const items=[{text:word,meaning:context?.meaning},...(ref.links||[])];
+        const items=[{text:word,meaning:context?.meaning || ref.meaning},...(ref.links||[])];
         return select({items,index:0,context,ref,detail});
     }
     async function select(state) {
@@ -192,7 +195,8 @@
         const play=sound(word,'单词发音');play.id='word-speak';
         $('#wc-audio').replaceChildren(play);
         set('#word-title',word);
-        set('#word-meaning','正在查词…');
+        const knownMeaning=index || (!inDeck && !state.context) ? entry.meaning : '';
+        set('#word-meaning',knownMeaning || '正在查词…');
         for(const key of ['#wc-fav','#wc-rank','#word-phonetic','#word-source','#wc-message','#wc-detail','#wc-controls']) set(key,'');
         const context=index===0?state.context:null;
         contextual.hidden=!context;
@@ -207,7 +211,13 @@
         $('.wc-tabs [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
         const report=msg=>{if(fresh())set('#wc-message',msg);};
         try {
-            const [dictionary,note]=await Promise.all([window.ensureReadingDictionary(),study.find(word),study.loadReadings()]);
+            if (!inDeck && index) {
+                set('#word-source','来源 · '+entry.source);
+                return;
+            }
+            const [dictionary,note]=inDeck
+                ? await Promise.all([window.ensureReadingDictionary(),study.find(word),study.loadReadings()])
+                : [await window.ensureReadingDictionary()];
             if(!fresh()) return;
             const result=dictionary.lookup(word);
             const info=study.describe(entry,result,note);
@@ -215,8 +225,13 @@
             const compact=index ? entry.meaning : result.zh ? result.term+'  '+result.zh.replace(/；/g,'\n') : full||info.meaning;
             entry.meaning=info.meaning||compact;
             set('#word-phonetic',info.phonetic?'/'+info.phonetic+'/':'');
-            set('#wc-rank',info.rank);
             set('#word-source',index?'来源 · '+entry.source:result.found?'来源 · '+(result.sourceLabel||'本地词典'):full?'基础释义':'本次查询未调用模型服务。');
+            if (!inDeck) {
+                set('#word-meaning',compact || '本地词典未收录这个词。');
+                if (!result.found && !full) set('#word-source', info.meaning ? '来源 · 学习材料' : '');
+                return;
+            }
+            set('#wc-rank',info.rank);
             let saved=note;
             $('#wc-fav').replaceChildren(star(entry,note,(msg,data)=>{if(data) saved=data;report(msg);}));
             const controls=$('#wc-controls');
@@ -247,7 +262,7 @@
             }
             showDetails(state.detail);
         } catch(error) {
-            if(fresh()) set('#word-meaning','词典暂时无法加载，请联网后重新点词。');
+            if(fresh()) set('#word-meaning',(!context && entry.meaning) || '词典暂时无法加载，请联网后重新点词。');
         }
     }
     function attachExample(target,word) {
@@ -261,20 +276,16 @@
                 if(!box.isConnected) return;
                 const source=study.passages(word.word)[0];
                 if(source) box.replaceChildren(examples([[source[0],'',source[1]]],word.word));
-                else {
-                    box.textContent='暂未找到原文例句。';
-                    const link=make('a','wc-link','在例句背词中补充 →');
-                    link.href='/learn/cards.html#term='+encodeURIComponent(word.word);
-                    box.append(link);
-                }
+                else box.textContent='暂无例句';
             });
         }
     }
-    function attachVocabulary(card,word) {
-        const box=make('section','wc-attached');
-        const example=study.placeholder(word.example)?'':word.example||'';
-        box.append(button('wc-link','例句精读与发音 →',()=>lookup(word.word,undefined,{sentence:example},true)));
-        card.querySelector('.vocab-card__instruction')?.before(box);
+    function attachTerm(target,text,meaning) {
+        if(!target || !text) return;
+        const trigger=button('wc-term',text,()=>lookup(text,undefined,{meaning}));
+        trigger.setAttribute('aria-haspopup','dialog');
+        trigger.setAttribute('aria-label','查看 '+text+' 的词义');
+        target.replaceChildren(trigger);
     }
-    window.AtlasWordSheet=Object.freeze({lookup,inline,examples,facts,sound,star,grades,attachExample,attachVocabulary});
+    window.AtlasWordSheet=Object.freeze({lookup,inline,examples,facts,sound,star,grades,attachExample,attachTerm});
 })();

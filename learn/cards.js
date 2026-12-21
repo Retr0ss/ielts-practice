@@ -117,6 +117,12 @@
             const result=dictionary.lookup(term);
             const info=study.describe({text:term},result,note);
             const entry={text:term,meaning:info.meaning};
+            // Even when the star is tapped on the headword, retain its first
+            // real example. Never replace a reader's source with a stock one.
+            if (!study.contexts(note).length && info.examples.length) {
+                const [sentence,translation,origin]=info.examples[0];
+                Object.assign(entry,{sentence,translation,origin:origin||'例句背词'});
+            }
             const head=node('div','wc-hero');
             const top=node('div','wc-head');
             const word=node('h2',term.length>16||info.meaning.length>55?'wc-long':'',term);word.lang='en';
@@ -131,7 +137,7 @@
             meta.append(node('span','',info.rank||'词汇与搭配'),lookup);
             head.append(meta);
             const body=node('div','wc-content');
-            if(info.examples.length) body.append(sheet.examples(info.examples,term));
+            if(info.examples.length) body.append(sheet.examples(info.examples,term,info.examples[0][3]?'原句与例句':undefined));
             else body.append(node('p','wc-muted','暂时没有例句。可用下方的 Gemini 按钮补充，或从精读原文中收藏。'));
             if(note?.analysis && note.analysis!==info.meaning && !note.analysis.startsWith('词义 / 句意\n')) {
                 const details=node('details','wc-more');
@@ -144,6 +150,10 @@
             redraw=latest=>{
                 if(seq!==epoch || latest?.updatedAt===shownAt) return;
                 shownAt=latest?.updatedAt;
+                if(JSON.stringify(study.contexts(latest))!==JSON.stringify(study.contexts(note))) {
+                    show(cursor);
+                    return;
+                }
                 top.querySelector('.wc-star').replaceWith(sheet.star(entry,latest,msg=>{if(seq===epoch)tell(msg);}));
                 body.querySelector('.wc-facts').replaceWith(sheet.facts(info,latest));
                 rate.replaceChildren(controls(latest));
@@ -197,7 +207,9 @@
     document.addEventListener('visibilitychange',()=>{if(!document.hidden) refresh();});
     setInterval(()=>{if(!document.hidden) refresh();},60000);
     Promise.resolve(window.AppData?.ready).then(()=>{
-        const term=new URLSearchParams(location.hash.slice(1)).get('term');
+        const query=new URLSearchParams(location.hash.slice(1));
+        const term=query.get('term'), mode=query.get('list');
+        if(mode==='stars'||mode==='due') return start(mode);
         if(!study.valid(term)) return start('starter');
         history.replaceState(null,'',location.pathname);
         queue=[term]; return show(0);

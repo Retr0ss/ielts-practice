@@ -5,39 +5,20 @@
     const status = document.querySelector('#loading');
     const dialog = document.querySelector('#word-dialog');
     const study = window.AtlasWordStudy;
-    const token = /X\.com|\d+(?:,\d{3})*(?:\.\d+)?(?:[-–]\d+)?(?:[%+X])?|[A-Za-z]+[0-9]*(?:[’'][A-Za-z]+)?|[&+]/g;
     const entries = new WeakMap();
     let active;
 
-    // Use occurrence positions, including the particles in multi-word verbs.
-    // A phrase can overlap another, but never continues past a sentence break.
-    function linkPhrases(matches, sentence, phrases) {
-        const result = matches.map(() => []);
-        for (let i=0; i<matches.length; i++) {
-            for (let j=i+1; j<Math.min(i+8,matches.length); j++) {
-                const text = sentence.slice(matches[i].index, matches[j].index + matches[j][0].length);
-                const key = study.clean(text);
-                const fromArticle = Object.hasOwn(phrases,key);
-                if (!fromArticle && !Object.hasOwn(window.AtlasCardData.phrases,key)) continue;
-                const item = {text,meaning:fromArticle ? phrases[key] : window.AtlasCardData.phrases[key],
-                    source:fromArticle ? '本句搭配' : '常用搭配'};
-                for (let k=i; k<=j; k++) result[k].push(item);
-            }
-        }
-        for (const links of result) links.sort((a,b) => b.text.length-a.text.length);
-        return result;
-    }
-
     function appendUnit(target, text, unit, notes) {
         const [, meanings, translation, note] = unit;
-        const matches = [...text.matchAll(token)];
+        const matches = study.articleTokens(text);
         if (matches.length !== meanings.length) throw new Error('Annotation alignment error');
-        const links = linkPhrases(matches,text,notes.phrases);
+        const links = study.linkPhrases(matches,text,notes.phrases);
         let cursor = 0;
         matches.forEach((match,i) => {
             const term = match[0];
             const button = document.createElement('button');
             button.type = 'button';
+            button.id = target.id+'-w'+(i+1);
             button.textContent = term;
             button.setAttribute('aria-haspopup','dialog');
             const word = study.clean(term);
@@ -45,6 +26,7 @@
             const ipa = extra.match(/^\/([^/]+)\/ /);
             entries.set(button, {
                 meaning: meanings[i], sentence: text, translation, note, links: links[i],
+                anchor: button.id, origin:'Elad Gil · '+notes.title,
                 phonetic: ipa?.[1], usage: ipa ? extra.slice(ipa[0].length) : extra
             });
             target.append(text.slice(cursor,match.index),button);
@@ -55,7 +37,7 @@
 
     function render(notes) {
         const root = document.createDocumentFragment();
-        let line = 0, list, fig = 0, section = 0;
+        let line = 0, list, fig = 0, section = 0, unitNumber = 0;
         const [intro,title,...body] = notes.blocks;
         for (const block of [title,intro,...body]) {
             const {tag, units, image, local} = block;
@@ -98,7 +80,10 @@
             for (const unit of units) {
                 const start = text.slice(cursor).search(/\S/)+cursor;
                 el.append(text.slice(cursor,start));
-                appendUnit(el,text.slice(start,start+unit[0]),unit,notes);
+                const sentence = document.createElement('span');
+                sentence.id = 's'+(++unitNumber);
+                appendUnit(sentence,text.slice(start,start+unit[0]),unit,notes);
+                el.append(sentence);
                 cursor = start+unit[0];
             }
             if (el.textContent !== text) throw new Error('Invalid paragraph');
@@ -106,7 +91,19 @@
         }
         if (line !== notes.text.length) throw new Error('Missing paragraphs');
         article.replaceChildren(root);
+        locate();
     }
+
+    function locate() {
+        article.querySelector('.read-return')?.classList.remove('read-return');
+        article.querySelector('.read-target')?.classList.remove('read-target');
+        const target = document.getElementById(location.hash.slice(1));
+        if (!entries.has(target)) return;
+        target.parentElement.classList.add('read-return');
+        target.classList.add('read-target');
+        requestAnimationFrame(() => target.scrollIntoView({block:'center'}));
+    }
+    window.addEventListener('hashchange',locate);
 
     article.addEventListener('click', event => {
         const data = entries.get(event.target);

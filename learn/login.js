@@ -12,10 +12,11 @@ document.querySelector('#login-form').addEventListener('submit', async event => 
         if (!response.ok) throw new Error(result.error || '登录失败');
         document.querySelector('#access-code').value = '';
         const next = new URLSearchParams(location.search).get('next');
-        if (next === 'gil-2027') location.replace('/learn/gil-2027.html');
-        else if (next === 'cards') location.replace('/learn/cards.html');
+        const fragment = location.hash;
+        if (next === 'gil-2027') location.replace('/learn/gil-2027.html'+(/^#s\d+-w\d+$/.test(fragment)?fragment:''));
+        else if (next === 'cards') location.replace('/learn/cards.html'+(/^#list=(stars|due)$/.test(fragment)?fragment:''));
         else if (next === 'notes') location.replace('/learn/index.html');
-        else if (next === 'daily') location.replace('/learn/daily.html');
+        else if (next === 'daily') location.replace('/learn/daily.html'+(/^#(sample|\d{4}-\d\d-\d\d)-s\d+$/.test(fragment)?fragment:''));
         else if (['browse','practice','more','settings'].includes(next)) location.replace('/index.html?view='+next);
         else location.replace('/index.html');
     } catch (error) { status.textContent = error.message; }

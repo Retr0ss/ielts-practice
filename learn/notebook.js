@@ -47,13 +47,35 @@
         $('#editor-title').textContent = '编辑笔记'; $('#note-text').focus(); window.scrollTo({ top: 0, behavior: 'smooth' });
         window.dispatchEvent(new Event('atlas-note-editor-changed'));
     }
+    const words=window.AtlasWordStudy;
+    function savedExamples(note,examples) {
+        const wrapper=element('div',undefined,'wc-attached wc-notebook-examples');
+        const pairs=examples.map(item=>[item.sentence,item.translation,item.source,item]);
+        wrapper.append(window.AtlasWordSheet.examples(pairs.slice(0,1),note.text,'我的原句'));
+        if (pairs.length>1) {
+            const more=element('details');
+            more.append(element('summary','还有 '+(pairs.length-1)+' 条原句'));
+            more.ontoggle=()=>{
+                if(more.open && more.children.length===1)
+                    more.append(window.AtlasWordSheet.examples(pairs.slice(1),note.text,'其他语境'));
+            };
+            wrapper.append(more);
+        }
+        return wrapper;
+    }
     async function render() {
         const rows = await store.list();
         const filter = $('#note-filter').value;
         const search = $('#note-search').value.trim().toLowerCase();
         const notes = rows.filter(row => row.kind === 'note' && !row.deleted).sort((a, b) => b.data.createdAt.localeCompare(a.data.createdAt));
-        const visible = notes.filter(({ data }) => (filter === 'all' || (filter === 'today' ? noteDate(data) === today() : data.status === filter))
-            && [data.text, data.analysis, data.source].some(value => value.toLowerCase().includes(search)));
+        const matchesExample=item=>[item.sentence,item.translation,item.source,item.meaning,item.phrase,item.phraseMeaning]
+            .some(value=>value?.toLowerCase().includes(search));
+        const visible = notes.filter(({data}) => {
+            const match = filter==='all' || (filter==='stars' ? data.card?.favorite :
+                filter==='today' ? noteDate(data)===today() : data.status===filter);
+            return match && (!search || [data.text,data.analysis,data.source].some(value=>value.toLowerCase().includes(search))
+                || words.contexts(data).some(matchesExample));
+        });
         $('#note-count').textContent = `共 ${notes.length} 条笔记 · 当前 ${visible.length} 条`;
         $('#notes').replaceChildren();
         if (!visible.length) $('#notes').append(element('p', '这里还没有笔记。先收集一个今天想弄懂的单词或句子。', 'empty'));
@@ -66,7 +88,10 @@
             }
             card.append(element('p', `${note.category === 'grammar' ? '语法' : '词汇'} · ${new Date(note.createdAt).toLocaleString()} · ${row.conflict ? '版本待选择' : row.dirty ? '待同步' : '已同步'}`, 'note-meta'), heading);
             if (note.analysis) card.append(element('p', note.analysis.split('\n\n逐句精读\n')[0]));
-            if (note.source) card.append(element('p', '来源：' + note.source, 'note-meta'));
+            const examples=words.contexts(note);
+            if (search) examples.sort((a,b)=>Number(matchesExample(b))-Number(matchesExample(a)));
+            if (examples.length) card.append(savedExamples(note,examples));
+            if (note.source && !examples.some(item=>item.source===note.source)) card.append(element('p', '来源：' + note.source, 'note-meta'));
             const study = element('details',undefined,'sentence-study');
             study.append(element('summary',note.analysis?.includes('逐句精读\n') ? '逐句精读 · 听读与点词' : '听读与点词'));
             const sourceStudy = element('div',undefined,'interactive-text');
@@ -88,8 +113,17 @@
             hydrateStudy();
             card.append(study);
             const actions = element('div', undefined, 'actions');
-            actions.append(action('编辑', () => edit(row)), action(note.status === 'mastered' ? '放回待复习' : '已掌握', async () => {
-                await app.saveNote({ ...note, status: note.status === 'mastered' ? 'review' : 'mastered', updatedAt: new Date().toISOString() }); await render();
+            if (note.category==='vocabulary' && words.valid(note.text)) {
+                const link=element('a','查看词卡','button secondary');
+                link.href='/learn/cards.html#term='+encodeURIComponent(note.text);
+                actions.append(link);
+            }
+            const reviewing=note.status==='review';
+            const label=reviewing?'已掌握':note.status==='saved'?'加入复习':'放回待复习';
+            actions.append(action('编辑', () => edit(row)), action(label, async () => {
+                const updated={...note,status:reviewing?'mastered':'review',updatedAt:new Date().toISOString()};
+                if (!reviewing && note.card) updated.card={...note.card,due:0};
+                await app.saveNote(updated,row.operationId); await render();
             }), action('删除', async () => { if (confirm('删除这条笔记？删除也会同步到其他设备。')) { await app.deleteNote(note.id); await render(); } }));
             card.append(actions); $('#notes').append(card);
         }
@@ -178,7 +212,7 @@
             for (const row of notes) {
                 const note = row.data;
                 if (!note || typeof note.text !== 'string' || !note.text.trim() || note.text.length > 20000 || typeof note.analysis !== 'string' || note.analysis.length > 20000
-                    || typeof note.source !== 'string' || note.source.length > 500 || !['vocabulary','grammar'].includes(note.category) || !['review','mastered'].includes(note.status)
+                    || typeof note.source !== 'string' || note.source.length > 500 || !['vocabulary','grammar'].includes(note.category) || !['review','mastered','saved'].includes(note.status)
                     || !Number.isFinite(Date.parse(note.createdAt))) throw new Error('备份中有无效笔记，尚未开始恢复');
             }
             for (const row of practice) {
@@ -200,7 +234,13 @@
         try {
             const rows = (await store.list()).filter(row => row.kind === 'note' && !row.deleted);
             const escapeHtml = value => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-            const text = `---\nexported: ${JSON.stringify(new Date().toISOString())}\ntags: [ielts, study-notes]\n---\n\n# IELTS 学习笔记\n\n` + rows.map(({ data: note }) => `## ${note.category === 'grammar' ? '语法' : '词汇'}\n\nID: ${note.id}\n\n创建：${note.createdAt}  \n更新：${note.updatedAt}  \n来源：${escapeHtml(note.source)}  \n状态：${note.status}\n\n${escapeHtml(note.text)}\n\n${escapeHtml(note.analysis)}\n\n^atlas-${note.id}\n`).join('\n\n');
+            const exportContexts = note => words.contexts(note).map(item=>{
+                const href=words.sourceURL(item.anchor);
+                const lines=[item.sentence,item.translation,item.meaning,item.phrase,item.phraseMeaning,item.source].filter(Boolean);
+                const back=href?'\n\n[回到原文]('+location.origin+href+')':'';
+                return '\n\n> '+lines.map(escapeHtml).join('  \n> ')+back;
+            }).join('');
+            const text = `---\nexported: ${JSON.stringify(new Date().toISOString())}\ntags: [ielts, study-notes]\n---\n\n# IELTS 学习笔记\n\n` + rows.map(({ data: note }) => `## ${note.category === 'grammar' ? '语法' : '词汇'}\n\nID: ${note.id}\n\n创建：${note.createdAt}  \n更新：${note.updatedAt}  \n来源：${escapeHtml(note.source)}  \n状态：${note.status}\n\n${escapeHtml(note.text)}\n\n${escapeHtml(note.analysis)}${exportContexts(note)}\n\n^atlas-${note.id}\n`).join('\n\n');
             download(text, 'text/markdown;charset=utf-8', `IELTS-${today()}.md`); tell('已导出 Markdown。可保存到 Obsidian；每条笔记都保留稳定 ID。');
         } catch (error) { tell(error.message); }
     };

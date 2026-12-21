@@ -47,3 +47,45 @@ test('real examples and forms replace the old generic example template',()=>{
     assert.ok(info.examples.some(([text,zh])=>text.includes('know') && zh));
     assert.ok(info.examples.every(([text])=>!study.placeholder(text)));
 });
+
+test('saving a context keeps legacy examples, notes and review dates and ignores duplicate taps',async()=>{
+    let row;
+    const context=vm.createContext({
+        navigator:{},crypto,Event,TextEncoder,window:{dispatchEvent(){},AtlasPrivate:{
+            store:{list:async()=>row?[row]:[]},
+            async saveNote(data){row={kind:'note',data};}
+        }}
+    });
+    for(const name of ['cardData','wordStudy']) {
+        vm.runInContext(readFileSync(new URL('../../../learn/'+name+'.js',import.meta.url),'utf8'),context);
+    }
+    const api=context.window.AtlasWordStudy;
+    const entry={text:'Bank',sentence:'A path follows the river bank.',translation:'一条小路沿着河岸延伸。',
+        meaning:'河岸',anchor:'s7-w6',origin:'Example article'};
+    const fresh=await api.favorite(entry,true);
+    assert.equal(fresh.status,'saved');
+    assert.equal(fresh.card.favorite,true);
+    const queued=await api.enqueue(entry);
+    assert.equal(queued.status,'review');
+    assert.equal(queued.card.contexts.length,1);
+    const rated=await api.grade({text:'bank'},0);
+    const legacy={...rated.card,sentence:'The bank is closed.',translation:'银行关门了。'};
+    delete legacy.contexts;
+    row.data={...rated,analysis:'my own note',card:legacy};
+    const saved=await api.enqueue(entry);
+    assert.equal(saved.card.contexts.length,2);
+    assert.equal(saved.card.contexts[1].translation,'银行关门了。');
+    assert.equal(saved.analysis,'my own note');
+    assert.equal(saved.card.due,rated.card.due);
+    assert.equal(saved.card.count,1);
+    assert.equal(saved.card.history.length,1);
+    assert.equal(saved.id,fresh.id);
+    assert.equal(api.describe({text:'bank'},{},saved).examples[0][0],entry.sentence);
+    const unstarred=await api.favorite(entry,false);
+    assert.equal(unstarred.status,'review');
+    assert.equal(unstarred.card.contexts.length,2);
+    assert.equal(unstarred.card.favorite,false);
+    assert.equal(api.sourceURL('javascript:alert(1)'),'');
+    assert.equal(api.sourceURL('s7-w6'),'/learn/gil-2027.html#s7-w6');
+    assert.equal(api.sourceURL('sample-s3'),'/learn/daily.html#sample-s3');
+});

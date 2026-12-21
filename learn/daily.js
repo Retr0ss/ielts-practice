@@ -154,6 +154,11 @@
     function actions(...items) {
         const row=node('div',undefined,'actions'); row.append(...items); return row;
     }
+    function reference(i) {
+        const s=current.lesson.sentences[i];
+        return {sentence:s.text,translation:s.zh,anchor:(current.day||'sample')+'-s'+(i+1),
+            origin:'每日学习 · '+(current.day||'体验课')+' · '+current.lesson.title};
+    }
     function cards() {
         const words=current.lesson.words, grid=node('div',undefined,'vocab-grid');
         const head=node('div',undefined,'section-head');
@@ -165,7 +170,11 @@
         for(const w of words) {
             const card=node('article',undefined,'vocab panel');
             const top=node('div',undefined,'card-top');
-            const flip=button('',()=>tools.lookup(w.word,w),'flip');
+            const flip=button('',()=>{
+                const i=current.lesson.sentences.findIndex(s=>s.text.split(/[^a-z'-]+/i)
+                    .some(word=>word.toLowerCase()===w.word.toLowerCase()));
+                tools.lookup(w.word,w,i<0?{}:reference(i));
+            },'flip');
             flip.dataset.word=w.word;
             flip.setAttribute('aria-haspopup','dialog');
             flip.append(node('strong',w.word),node('small',w.pos));
@@ -194,7 +203,7 @@
             return {raw,word,lemma:word,pos:match?.pos||'用法',meaning:chunk.glosses[index],
                 usage:chunk.hints[index]+(match?' · '+match.usage:''),translation:s.zh,target:!!match};
         }));
-        return {number:i+1,original:s.text,translation:s.zh,words,phrases:s.chunks.map(c=>({text:c.text,translation:c.zh}))};
+        return {number:i+1,original:s.text,translation:s.zh,ref:reference(i),words,phrases:s.chunks.map(c=>({text:c.text,translation:c.zh}))};
     }
     async function collect(s,g) {
         const lines=['逐句精读','原句 1 · '+s.text,'译文 · '+s.zh,
@@ -230,10 +239,11 @@
         list.forEach((s,i)=>{
             if(!i||s.paragraph!==list[i-1].paragraph){ p=node('p'); p.lang='en'; article.append(p); }
             const row=node('span');
+            row.id=reference(i).anchor;
             const aligned=group(s,i);
             const links=window.AtlasWordStudy.ranges(s.text,aligned.phrases);
             for(const [position,item] of aligned.words.entries()) {
-                const b=button(item.raw,()=>tools.lookup(item.word,item,{sentence:s.text,translation:s.zh,links:links[position]}),'sentence-word'+(item.target?' target':''));
+                const b=button(item.raw,()=>tools.lookup(item.word,item,{...aligned.ref,links:links[position]}),'sentence-word'+(item.target?' target':''));
                 row.append(b,' ');
             }
             const translate=button('译',()=>show(i,true),'translate');
@@ -303,5 +313,21 @@
         } else box.append(node('p',demo()?'体验课可练笔并导出，不调用 Gemini。正式课程可提交批改。':'仅当天的正式课程可提交 Gemini 批改。','muted'));
         box.append(actions(button('返回每日学习',()=>$('#back').click(),'secondary')));stage.append(box);
     }
-    run(load,'正在读取今日课程…');
+    run(async()=>{
+        await load();
+        const match=location.hash.match(/^#(sample|\d{4}-\d\d-\d\d)-s(\d+)$/);
+        if (!match) return;
+        const [,day,number]=match;
+        history.replaceState(null,'',location.pathname);
+        if (day==='sample') $('#demo').click();
+        else {
+            const record=(day===state.today?state:await app.api('/api/daily?day='+day)).record;
+            if (!record) return '这篇课程已不可用，原句仍保存在笔记中。';
+            open(record);
+        }
+        selected=Number(number)-1;
+        setStep(1,false);
+        const target=document.getElementById(day+'-s'+number);
+        if (target) target.scrollIntoView({block:'center'});
+    },'正在读取今日课程…');
 })();

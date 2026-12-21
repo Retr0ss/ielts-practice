@@ -25,14 +25,14 @@
         return b;
     }
     function star(entry,note,onSave) {
-        let marked=!!note?.card?.favorite;
+        let marked=!!note?.card?.favorite && study.includesContext(note,entry);
         const b=button('wc-star','',async()=>{
             b.disabled=true;
             try {
                 const changed=await study.favorite(entry,!marked);
                 marked=!!changed.card.favorite;
                 update();
-                onSave(marked?'已收藏到学习笔记，可在「我的收藏」里复习。':'已取消收藏，笔记和复习记录仍保留。',changed);
+                onSave(marked?(entry.sentence?'已收藏，原句已存入学习笔记。':'已收藏到学习笔记。'):'已取消收藏，笔记和复习记录仍保留。',changed);
             } catch(error) {onSave(error.message);}
             finally {b.disabled=false;}
         });
@@ -45,23 +45,39 @@
         update();
         return b;
     }
-    function inline(target,text,translation='',focus='',group,links=study.ranges(text)) {
-        let offset=0, index=0;
-        for(const m of text.matchAll(/[A-Za-z]+(?:['’\-‐‑][A-Za-z]+)*/g)) {
+    function inline(target,text,translation='',focus='',group,links,record) {
+        const key=study.clean(focus);
+        const article=record?.anchor?.startsWith('s') && record.anchor.includes('-w');
+        const matches=article?study.articleTokens(text):study.tokens(text);
+        const known={};
+        if (record?.meaning && key.includes(' ')) known[key]=record.meaning;
+        if (record?.phrase && record.phraseMeaning) known[study.clean(record.phrase)]=record.phraseMeaning;
+        links ||= record ? study.linkPhrases(matches,text,known) : study.ranges(text);
+        let offset=0;
+        matches.forEach((m,index)=>{
             target.append(text.slice(offset,m.index));
-            const ref={sentence:text,translation,links:links[index]};
-            const context=group?.words[index];
-            const term=m[0], hit=study.clean(term);
+            const term=m[0], hit=study.clean(term), options=links[index]||[];
+            const ref={...group?.ref,sentence:text,translation,links:options};
+            if (record) {
+                ref.origin=record.source;
+                ref.anchor=record.anchor?.replace(/-w\d+$/,'-w'+(index+1));
+                if (hit===key) {
+                    ref.anchor=record.anchor;
+                    ref.meaning=record.meaning;
+                    ref.phrase=record.phrase;
+                    ref.phraseMeaning=record.phraseMeaning;
+                }
+            }
+            const context=group?.words[index] || (record?.meaning && hit===key ? {meaning:record.meaning,pos:'词义'} : null);
             const btn=button('wc-token',term,()=>lookup(term,context?{...context,translation}:undefined,ref));
-            if(focus && (hit===study.clean(focus)||hit===study.clean(focus)+"'s"||links[index]?.some(link=>study.clean(link.text)===study.clean(focus)))) btn.classList.add('wc-hit');
+            if(focus && (hit===key||hit===key+"'s"||options.some(link=>study.clean(link.text)===key))) btn.classList.add('wc-hit');
             btn.setAttribute('aria-label','查词 '+term);
             target.append(btn);
             offset=m.index+term.length;
-            index++;
-        }
+        });
         target.append(text.slice(offset));
     }
-    function examples(pairs,term) {
+    function examples(pairs,term,titleLabel) {
         const section=make('section','wc-examples');
         const title=make('div','wc-row');
         title.append(make('h3','','双语例句'));
@@ -74,11 +90,12 @@
             });
             title.append(toggle);
         }
+        if (titleLabel) title.firstChild.textContent=titleLabel;
         section.append(title);
-        for(const [text,zh,source] of pairs) {
+        for(const [text,zh,source,record] of pairs) {
             const block=make('div','wc-example');
             const line=make('p','wc-en'); line.lang='en';
-            inline(line,text,zh,term);
+            inline(line,text,zh,term,undefined,undefined,record || (source?{source}:undefined));
             block.append(sound(text,'朗读例句 '+text.slice(0,50)),line);
             if(zh) block.append(make('p','wc-zh',zh));
             else {
@@ -108,7 +125,18 @@
                 });
                 block.append(translate,status);
             }
-            if(source) block.append(make('p','wc-citation','选自 · '+source));
+            if(record?.meaning) block.append(make('p','wc-zh wc-sense','本句义 · '+record.meaning));
+            if(record?.phrase) block.append(make('p','wc-zh wc-sense',record.phrase+' · '+record.phraseMeaning));
+            if(source || record?.anchor) {
+                const cite=make('p','wc-citation',source?'选自 · '+source:'');
+                const url=study.sourceURL(record?.anchor);
+                if(url) {
+                    const link=make('a','wc-origin','回到原文 ↗');
+                    link.href=url;
+                    cite.append(link);
+                }
+                block.append(cite);
+            }
             section.append(block);
         }
         return section;
@@ -147,8 +175,8 @@
         });
         return group;
     }
-    // Only the standalone deck manages a review queue. Reading a definition
-    // on a lesson page doesn't need access to notes or the example corpus.
+    // A lookup never writes a note. A tap on either action stores the current
+    // word or phrase with the same sentence, even if the dictionary is offline.
     const inDeck=!!document.getElementById('word-deck');
     const dialog=make('dialog','wc-sheet');
     dialog.id='word-dialog';
@@ -177,13 +205,54 @@
         const items=[{text:word,meaning:context?.meaning || ref.meaning},...(ref.links||[])];
         return select({items,index:0,context,ref,detail});
     }
+    async function collectActions(entry,fresh,report) {
+        const controls=$('#wc-controls');
+        let saved;
+        try { saved=await study.find(entry.text); }
+        catch { report('暂时无法读取学习笔记，请刷新重试。'); return; }
+        if(!fresh()) return;
+        const draw=()=>{
+            const included=study.includesContext(saved,entry);
+            const reviewing=saved?.status==='review';
+            const marked=!!saved?.card?.favorite && included;
+            const keep=button('wc-secondary wc-save-star',marked?'★ 已收藏':saved?.card?.favorite?'☆ 收藏此句':'☆ 收藏',
+                ()=>persist('star',!marked));
+            keep.setAttribute('aria-label',marked?'取消收藏':'收藏');
+            keep.setAttribute('aria-pressed',String(marked));
+            const add=button('wc-primary wc-enqueue',reviewing?(included?'已加入复习':'补存原句'):'加入复习',()=>persist('due'));
+            add.disabled=reviewing && included;
+            controls.replaceChildren(keep,add);
+        };
+        async function persist(mode,value) {
+            for (const b of controls.children) b.disabled=true;
+            try {
+                saved=await (mode==='due'?study.enqueue(entry):study.favorite(entry,value));
+                if(!fresh()) return;
+                if(mode==='star'&&!value) report('已取消收藏，笔记和复习记录保留。');
+                else {
+                    report('已保存原句 · ');
+                    const link=make('a','wc-notes-link',mode==='due'?'查看复习词卡 ↗':'我的收藏 ↗');
+                    link.href=mode==='due'?'/learn/cards.html#term='+encodeURIComponent(entry.text):'/learn/cards.html#list=stars';
+                    $('#wc-message').append(link);
+                }
+            } catch(error) {report(error.message);}
+            finally {if(fresh()) draw();}
+        }
+        draw();
+    }
+
     async function select(state) {
         current=state;
         const stamp=++epoch;
         const fresh=()=>stamp===epoch && dialog.open;
         tools().stop();
         const {items,index,ref}=state;
-        const entry={...items[index],sentence:ref.sentence,translation:ref.translation};
+        const entry={...items[index],sentence:ref.sentence,translation:ref.translation,
+            origin:ref.origin,anchor:ref.anchor,phonetic:index?undefined:state.context?.phonetic};
+        if (!index) {
+            entry.phrase=ref.phrase||ref.links?.[0]?.text;
+            entry.phraseMeaning=ref.phraseMeaning||ref.links?.[0]?.meaning;
+        }
         const word=entry.text, contextual=$('#word-context');
         $('.wc-tabs').replaceChildren();
         if(stack.length) $('.wc-tabs').append(button('wc-chip','← 返回',()=>select(stack.pop())));
@@ -219,6 +288,10 @@
         if(!dialog.open) dialog.showModal();
         $('.wc-tabs [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
         const report=msg=>{if(fresh())set('#wc-message',msg);};
+        if (!inDeck && window.AtlasPrivate && ref.sentence && study.valid(word)) {
+            if (!entry.origin) entry.origin=document.getElementById('notes')?'学习笔记':'例句背词';
+            collectActions(entry,fresh,report);
+        }
         try {
             if (!inDeck && index) {
                 set('#word-source','来源 · '+entry.source);

@@ -66,7 +66,7 @@ export function validateChange(input) {
         for (const field of ['text', 'analysis', 'source', 'createdAt', 'updatedAt']) {
             if (typeof data[field] !== 'string' || data[field].length > (['text', 'analysis'].includes(field) ? 20000 : 500)) fail(400, '笔记字段无效或过长');
         }
-        if (!data.text.trim() || !['vocabulary', 'grammar'].includes(data.category) || !['review', 'mastered'].includes(data.status)) fail(400, '笔记类型或复习状态无效');
+        if (!data.text.trim() || !['vocabulary', 'grammar'].includes(data.category) || !['review', 'mastered', 'saved'].includes(data.status)) fail(400, '笔记类型或复习状态无效');
     }
     return { ...input, data };
 }

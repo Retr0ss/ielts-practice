@@ -31,3 +31,5 @@
     .read-nav{margin-bottom:19px}
     .read-credit{font-size:13px}
 }
+#original .read-return{background:#e0eee4;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+#original .read-return button.read-target{background:#ffe0a6;scroll-margin-top:35vh}

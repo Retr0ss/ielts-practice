@@ -3,10 +3,33 @@
     'use strict';
     const {cards, phrases} = window.AtlasCardData;
     const clean = value => String(value || '').trim().replace(/[’‘]/g,"'").replace(/[‐‑]/g,'-').replace(/\s+/g,' ').toLowerCase();
-    const termPattern = /^[a-z]+(?:['-][a-z]+)*(?: [a-z]+(?:['-][a-z]+)*){0,11}$/;
-    const valid = text => clean(text).length<=100 && termPattern.test(clean(text));
+    const termPattern = /^(?=.*[a-z])[a-z0-9]+(?:['-][a-z0-9]+)*(?: [a-z0-9]+(?:['-][a-z0-9]+)*){0,11}$/;
+    const valid = text => {
+        const key=clean(text);
+        return key.length<=100 && (termPattern.test(key) || key==='x.com');
+    };
     const tokens = text => Array.from(text.matchAll(/[A-Za-z]+(?:['’\-‐‑][A-Za-z]+)*/g));
     const own = (object, key) => Object.hasOwn(object, key) ? object[key] : undefined;
+
+    const articleTokens = text => Array.from(text.matchAll(/X\.com|\d+(?:,\d{3})*(?:\.\d+)?(?:[-–]\d+)?(?:[%+X])?|[A-Za-z]+[0-9]*(?:[’'][A-Za-z]+)?|[&+]/g));
+    // Use occurrence positions, including the particles in multi-word verbs.
+    // A phrase can overlap another, but never continues past a sentence break.
+    function linkPhrases(matches, sentence, custom) {
+        const result = matches.map(() => []);
+        for (let i=0; i<matches.length; i++) {
+            for (let j=i+1; j<Math.min(i+8,matches.length); j++) {
+                const text = sentence.slice(matches[i].index, matches[j].index + matches[j][0].length);
+                const key = clean(text);
+                const fromArticle = Object.hasOwn(custom,key);
+                if (!fromArticle && !Object.hasOwn(phrases,key)) continue;
+                const item = {text,meaning:fromArticle ? custom[key] : phrases[key],
+                    source:fromArticle ? '本句搭配' : '常用搭配'};
+                for (let k=i; k<=j; k++) result[k].push(item);
+            }
+        }
+        for (const links of result) links.sort((a,b) => b.text.length-a.text.length);
+        return result;
+    }
 
     // Each occurrence gets its own range. Never use indexOf(word) to align
     // repeated words, and never invent a phrase across punctuation.
@@ -70,6 +93,42 @@
         return byTerm;
     }
     async function find(term) { return (await list()).get(clean(term))?.data; }
+    // Older cards stored just one example. Read it in place and migrate only
+    // when the user saves another context, without altering review history.
+    function contexts(note) {
+        const card=note?.card;
+        const records=Array.isArray(card?.contexts) ? card.contexts :
+            card?.sentence ? [{sentence:card.sentence,translation:card.translation,source:note.source}] : [];
+        return records.filter(item=>typeof item?.sentence==='string' && item.sentence.trim())
+            .map(item=>Object.fromEntries(Object.entries(item).filter(([,v])=>typeof v==='string')));
+    }
+    function sourceURL(anchor) {
+        if (/^s\d+-w\d+$/.test(anchor)) return '/learn/gil-2027.html#'+anchor;
+        if (/^(sample|\d{4}-\d\d-\d\d)-s\d+$/.test(anchor)) return '/learn/daily.html#'+anchor;
+        return '';
+    }
+    function hasSentence(entry) {
+        return !!entry.sentence?.trim() && (entry.anchor || clean(entry.sentence)!==clean(entry.text));
+    }
+    const sameContext = (item, entry) => clean(item.sentence)===clean(entry.sentence) &&
+        (!item.anchor || !entry.anchor || item.anchor===entry.anchor ||
+         (item.anchor.split('-w')[0]===entry.anchor.split('-w')[0] && item.meaning===entry.meaning));
+    function includesContext(note,entry) {
+        return !hasSentence(entry) || contexts(note).some(item=>sameContext(item,entry));
+    }
+    function withContext(note,entry) {
+        const card=note?.card || {};
+        if (!hasSentence(entry)) return {...card};
+        const records=contexts(note);
+        const previous=records.find(item=>sameContext(item,entry));
+        const example={...previous,sentence:entry.sentence};
+        for (const key of ['translation','anchor','meaning','phrase','phraseMeaning','phonetic']) {
+            if (entry[key]) example[key]=entry[key];
+        }
+        if (entry.origin) example.source=entry.origin;
+        const history=[example,...records.filter(item=>item!==previous)];
+        return {...card,contexts:history,sentence:example.sentence,translation:example.translation||''};
+    }
     async function save(entry, update) {
         const term=entry.text, key=clean(term);
         if (!valid(term)) throw new Error('请选择一个单词或较短的英文词组。');
@@ -77,20 +136,25 @@
             const row=(await list()).get(key);
             if (row?.conflict) throw new Error('请先在学习笔记中处理此词的版本冲突。');
             const stamp=new Date().toISOString();
-            const note=row?.data || {id:crypto.randomUUID(),text:term,source:'例句背词',
+            const note=row?.data || {id:crypto.randomUUID(),text:term,source:entry.origin?.slice(0,500)||'例句背词',
                 category:'vocabulary',status:'review',createdAt:stamp,analysis:entry.meaning?.slice(0,1200)||''};
-            const previous=note.card || {};
-            const context=entry.sentence && entry.sentence.length<=1000 &&
-                clean(entry.sentence)!==key ? {sentence:entry.sentence,translation:(entry.translation||'').slice(0,1000)} : {};
-            const next=update({...previous,...context});
+            const next=update(withContext(note,entry),row?.data);
             const data={...note,...next,updatedAt:stamp};
+            // Stay below the Worker's 450 kB request limit without dropping earlier sentences.
+            if (new TextEncoder().encode(JSON.stringify(data)).length>440000)
+                throw new Error('这条笔记已接近同步上限，请将新例句另存为笔记。');
             await window.AtlasPrivate.saveNote(data,row?.operationId);
             window.dispatchEvent(new Event('atlas-cards-updated'));
             return data;
         };
         return navigator.locks ? navigator.locks.request('atlas-word-card',write) : write();
     }
-    const favorite = (entry,value) => save(entry, card=>({card:{...card,favorite:value}}));
+    const favorite = (entry,value) => save(entry, (card,note)=>({
+        card:{...card,favorite:value},status:note?.status||'saved'
+    }));
+    const enqueue = entry => save(entry,(card,note)=>({
+        card:note?.status==='review'?card:{...card,due:0},status:'review'
+    }));
     const grade = (entry,index) => save(entry,card=>({card:rate(card,index),status:'review'}));
 
     function parseAnalysis(analysis) {
@@ -117,13 +181,14 @@
         const starter=own(cards,key)||own(cards,lemma);
         const analysis=parseAnalysis(note?.card?.analysis || note?.analysis);
         const examples=[], seen=new Set();
-        function add(sentence,translation,source) {
-            if(typeof sentence!=='string'||!sentence.trim()||placeholder(sentence)||seen.has(clean(sentence))) return;
+        function add(sentence,translation,source,record) {
+            if(typeof sentence!=='string'||!sentence.trim()||placeholder(sentence)||(!record && seen.has(clean(sentence)))) return;
             seen.add(clean(sentence));
-            examples.push([sentence,typeof translation==='string'?translation:'',source]);
+            examples.push([sentence,typeof translation==='string'?translation:'',source,record]);
         }
-        add(entry.sentence,entry.translation);
-        add(note?.card?.sentence,note?.card?.translation);
+        const saved=contexts(note);
+        for(const item of saved) add(item.sentence,item.translation,item.source,item);
+        add(entry.sentence,entry.translation,entry.origin);
         for(const pair of analysis.examples) add(...pair);
         for(const pair of starter?.slice(2)||[]) add(...pair);
         add(core?.example); add(result.example);
@@ -135,8 +200,8 @@
         const forms=(result.exchange||'').split('/').map(item=>item.split(':')).filter(([code,form])=>own(names,code)&&form)
             .map(([code,form])=>names[code]+' '+form);
         const rank=result.source==='ecdict' && result.rank?.bnc>0 ? 'BNC 词频排名 '+result.rank.bnc.toLocaleString('zh-CN') : '';
-        const meaning=entry.meaning||starter?.[0]||own(phrases,key)||analysis.gloss||result.zh||core?.meaning||note?.analysis?.split('\n')[0]||'';
-        return {examples,meaning,forms,rank,phonetic:(result.phonetic||core?.phonetic||'').replace(/ә/g,'ə').replace(/'/g,'ˈ'),usage:analysis.usage||starter?.[1]||'',lemma};
+        const meaning=entry.meaning||saved[0]?.meaning||starter?.[0]||own(phrases,key)||analysis.gloss||result.zh||core?.meaning||note?.analysis?.split('\n')[0]||'';
+        return {examples,meaning,forms,rank,phonetic:(saved[0]?.phonetic||result.phonetic||core?.phonetic||'').replace(/ә/g,'ə').replace(/'/g,'ˈ'),usage:analysis.usage||starter?.[1]||'',lemma};
     }
     const requests=new Map();
     async function analyze(text,category) {
@@ -155,5 +220,5 @@
         if(result.status!=='complete'||!result.analysis) throw new Error(result.error||'未取得例句，请重试。');
         return result;
     }
-    window.AtlasWordStudy=Object.freeze({analyze,loadReadings,placeholder,passages,cards,clean,valid,ranges,intervals,rate,list,find,save,favorite,grade,describe});
+    window.AtlasWordStudy=Object.freeze({analyze,loadReadings,placeholder,passages,cards,clean,valid,ranges,articleTokens,linkPhrases,tokens,intervals,rate,list,find,save,favorite,grade,enqueue,contexts,includesContext,sourceURL,describe});
 })();

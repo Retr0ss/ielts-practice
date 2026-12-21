@@ -166,7 +166,7 @@
             button.setAttribute('aria-label','查看 '+item.word+' 的词义');
             const term=element('strong',item.word); term.lang='en';
             button.append(term,element('span',item.meaning));
-            button.onclick=()=>lookup(item.word,{...item,translation:group.translation},{sentence:group.original,translation:group.translation,links:links[index]});
+            button.onclick=()=>lookup(item.word,{...item,translation:group.translation},{...group.ref,sentence:group.original,translation:group.translation,links:links[index]});
             grid.append(button);
         }
         card.append(header,english,element('p',group.translation,'aligned-translation'));

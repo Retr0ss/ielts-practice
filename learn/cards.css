@@ -206,3 +206,19 @@ dialog#word-dialog.wc-sheet::backdrop{background:#102d2b69}
     dialog#word-dialog[open] .wc-panel{animation:wc-in .17s ease-out}
     @keyframes wc-in{from{opacity:.3;transform:translateY(15px)}}
 }
+
+/* The saved example travels with the term in the deck and notebook. */
+.wc-examples .wc-citation a.wc-origin,#wc-message .wc-notes-link{
+    display:inline-block;color:#146455;font-weight:650;text-underline-offset:3px
+}
+.wc-examples .wc-citation a.wc-origin{margin-left:9px;padding:5px 0;font-size:14px}
+.wc-examples .wc-example p.wc-sense{color:#246650;font-weight:550;font-size:14px}
+#wc-controls .wc-enqueue:disabled{opacity:1;color:#206250;background:#e9f3ed;cursor:default}
+#wc-controls .wc-save-star[aria-pressed=true]{color:#75470b;background:#fff0d1}
+.wc-notebook-links{display:flex;gap:18px;margin:0 0 14px;flex-wrap:wrap}
+.wc-notebook-links a{font-size:14px;font-weight:600;color:var(--accent);text-underline-offset:4px}
+#notes .wc-notebook-examples{background:#f6f8f5;border-radius:14px;padding:12px 15px;margin:12px 0}
+#notes .wc-notebook-examples .wc-row h3{font:600 14px/1.5 var(--at-ui);color:var(--accent);margin:0}
+#notes .wc-notebook-examples .wc-example{padding:5px 0 7px}
+#notes .wc-notebook-examples summary{font-size:14px;color:var(--accent);padding:6px 0}
+#notes .actions .button{font:inherit;font-size:.86rem;min-height:37px;padding:6px 12px}
